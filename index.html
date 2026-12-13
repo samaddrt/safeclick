@@ -1,0 +1,3606 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>SafeClick</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23be2431'/%3E%3Cg transform='translate(4 4)'%3E%3Cpath d='M5 4.5 7.6 19l3.7-4.6 5.6-1.4Z' fill='white'/%3E%3Cpath d='m15.5 5.4 1.6-1.6m1.1 5.5 2.5-.2m-7 9.1 1.8 1.8 4.3-4.6' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+:root {
+  --ink: #191919;
+  --muted: #595953;
+  --subtle: #666661;
+  --accent: #be2431;
+  --accent-strong: #a01827;
+  --accent-wash: #f9eeed;
+  --border: #d5d4ce;
+  --surface: #fff;
+  --bg: #f7f7f4;
+  --green: #474a45;
+  --amber: #604f43;
+  --red: #ab1c2b;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --display: "Helvetica Neue", Arial, sans-serif;
+  --radius: 4px;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-decoration: none; }
+code { font-family: var(--mono); }
+[hidden] { display: none !important; }
+.icon { display: inline-block; flex: none; vertical-align: middle; }
+.muted { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.skip-link {
+  padding: 10px 15px;
+  position: fixed;
+  z-index: 5;
+  left: 10px;
+  top: 10px;
+  transform: translateY(-150%);
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: var(--radius);
+}
+.skip-link:focus { transform: translateY(0); }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+
+.shell {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 25px 14px 19px;
+  background: var(--ink);
+  color: #fbfbf8;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  margin: 0 0 46px 7px;
+  border-radius: 3px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: white;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.brand strong { font: 700 25px/1 var(--display); letter-spacing: -.055em; }
+.sidebar :focus-visible { outline-color: #fff; }
+.navigation { display: grid; gap: 4px; }
+.navigation a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 43px;
+  padding: 0 10px;
+  color: #cbcbc6;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.navigation a > span { display: flex; align-items: center; }
+.navigation a:hover { background: #282827; color: #fff; }
+.navigation a[aria-current="page"] {
+  color: #fff;
+  background: #30302e;
+  font-weight: 620;
+}
+.navigation a[aria-current="page"]::before {
+  position: absolute;
+  content: "";
+  left: -1px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  background: #ff5963;
+}
+.sidebar-footer { margin-top: auto; padding-top: 30px; }
+.app-version {
+  margin: 14px 3px 0;
+  padding: 16px 8px 0;
+  border-top: 1px solid #42423f;
+  color: #b9b9b3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.version-dot { width: 7px; height: 7px; flex: none; border: 1px solid currentColor; border-radius: 50%; }
+
+.topbar {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.topbar-inner {
+  min-height: 63px;
+  max-width: 1390px;
+  margin-inline: auto;
+  padding-inline: clamp(28px, 4vw, 64px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.breadcrumb { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; font-weight: 650; }
+.breadcrumb a, .breadcrumb .icon { color: var(--muted); }
+.breadcrumb a:hover { color: var(--accent); }
+.breadcrumb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 3px;
+  min-height: 37px;
+  color: var(--muted);
+  padding: 4px 8px 4px 5px;
+  font-size: 13px;
+  font-weight: 570;
+}
+.profile-button:hover { color: var(--ink); background: var(--bg); }
+#profile-label { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #c7c7c0;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+main {
+  width: min(100%, 1390px);
+  min-height: 65vh;
+  margin-inline: auto;
+  padding: clamp(30px, 3.1vw, 48px) clamp(28px, 4vw, 64px) 60px;
+}
+main:focus { outline: none; }
+.page-heading { margin-bottom: 27px; }
+.page-heading h1 {
+  font: 650 clamp(35px, 4.1vw, 62px)/1.04 var(--display);
+  letter-spacing: -.04em;
+}
+.page-heading p {
+  color: var(--muted);
+  margin-top: 12px;
+  font-size: 16px;
+  max-width: 67ch;
+  line-height: 1.57;
+  text-wrap: pretty;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, .71fr);
+  align-items: center;
+  gap: 28px;
+  min-height: 152px;
+  margin-bottom: 25px;
+}
+.hero .page-heading { margin: 0; }
+.hero .page-heading h1 { font-size: clamp(36px, 4.05vw, 59px); }
+.hero .page-heading p { max-width: 43ch; }
+.domain-figure {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+.domain-line {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: baseline;
+  color: var(--muted);
+  font: 500 clamp(12px, 1.26vw, 18px)/1.55 var(--mono);
+}
+.domain-line strong {
+  position: relative;
+  padding: 0 .12em;
+  color: var(--ink);
+  border-bottom: 2px solid var(--accent);
+}
+.domain-caption {
+  grid-column: 2;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  color: var(--accent-strong);
+  font: 500 11px/1.2 var(--mono);
+}
+.domain-caption::before { content: ""; height: 10px; margin-bottom: 4px; border-left: 1px solid var(--accent); }
+
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.scanner { padding: 23px 24px 0; }
+.field-label { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 660; }
+.scan-controls { display: flex; align-items: stretch; gap: 10px; }
+.input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 42px;
+  flex: 1;
+  color: var(--subtle);
+  border: 1px solid #aaa9a2;
+  border-radius: 3px;
+  background: var(--surface);
+  padding: 0 12px;
+}
+.input-wrap:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px #d7d7d2; }
+.input-wrap:has(input[aria-invalid="true"]) { border-color: var(--red); }
+.input-wrap input {
+  width: 100%;
+  min-width: 0;
+  min-height: inherit;
+  border: 0;
+  padding: 8px 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: 400 15px/1.4 var(--mono);
+}
+.input-wrap input::placeholder { color: var(--subtle); opacity: 1; }
+.scan-controls .input-wrap { min-height: 47px; }
+.field-error { color: var(--red); margin-top: 9px; font-size: 14px; line-height: 1.45; }
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  transition: background-color .14s, border-color .14s;
+}
+.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.primary:hover:not(:disabled) { background: #373734; border-color: #373734; }
+.primary:disabled { background: #eeeee9; color: #686862; border-color: #dfdfd8; }
+.secondary { border-color: #aaa9a2; background: var(--surface); color: var(--ink); }
+.secondary:hover { border-color: var(--ink); background: #f4f4ef; }
+.scan-controls .button { min-width: 148px; }
+
+.examples { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.examples > span { margin-right: 3px; color: var(--muted); font-size: 13px; }
+.example-button, .filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #f5f5f1;
+  color: #454541;
+  font-size: 13px;
+  font-weight: 560;
+}
+.example-button:hover, .filter-button:hover { background: var(--accent-wash); border-color: #a6a59d; color: var(--accent-strong); }
+.signal-dot { border-radius: 50%; width: 6px; height: 6px; }
+.signal-dot.danger { background: var(--accent); }
+.signal-dot.caution { background: #786b61; }
+.signal-dot.clear { background: #565953; }
+.scanner-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 19px -24px 0;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+.scanner-note #scan-note { display: inline-flex; align-items: center; gap: 7px; }
+.scanner-note .icon { color: var(--muted); }
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2.24fr) minmax(249px, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 30px;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 27px;
+  margin-bottom: 12px;
+}
+.section-heading h2 { font: 650 21px/1.2 var(--display); letter-spacing: -.035em; }
+.section-heading .muted { font-size: 13px; }
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-strong);
+  font-weight: 640;
+  font-size: 13px;
+  line-height: 1.4;
+  border-radius: 3px;
+}
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.page-back { margin-bottom: 17px; gap: 7px; }
+.table-scroll { overflow-x: auto; border-radius: inherit; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table th {
+  color: var(--muted);
+  background: #f5f5f1;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 610;
+  white-space: nowrap;
+}
+.report-table th, .report-table td { padding: 12px 8px; border-bottom: 1px solid var(--border); }
+.report-table th:first-child, .report-table td:first-child { padding-left: 15px; }
+.report-table th:last-child, .report-table td:last-child { padding-right: 12px; }
+.report-table tbody tr:last-child td { border-bottom: 0; }
+.report-table tbody tr { cursor: pointer; }
+.report-table tbody tr:hover { background: #f6f5f1; }
+.source-column, .record-chevron { color: var(--muted); }
+.record-chevron { width: 31px; text-align: right; }
+.record-link { display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; border-radius: 3px; }
+.record-link:hover strong { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.record-link strong {
+  display: block;
+  font: 600 12px/1.35 var(--mono);
+  overflow-wrap: anywhere;
+}
+.record-link small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.record-icon {
+  flex: 0 0 20px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.status.danger { background: #f9eded; border-color: #e8c7c7; color: var(--red); }
+.status.caution { background: #f2eeea; border-color: #ddd6cf; color: var(--amber); }
+.status.clear { background: #f1f2ee; border-color: #dedfd9; color: var(--green); }
+.learning-card { padding: 16px 18px; }
+.learning-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 11px;
+  border-radius: 3px;
+  color: var(--accent-strong);
+  background: var(--accent-wash);
+}
+.learning-card h3 { font-size: 17px; letter-spacing: -.026em; }
+.learning-card p { margin-top: 5px; min-height: 38px; color: var(--muted); font-size: 13px; line-height: 1.48; }
+.learning-progress { display: flex; justify-content: space-between; gap: 7px; color: var(--muted); margin-top: 13px; font-size: 12px; }
+.learning-progress strong { color: var(--ink); }
+.learning-card .meter { margin: 7px 0 11px; }
+.history-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filter-button { min-height: 36px; padding: 6px 11px; background: var(--surface); }
+.filter-button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 660; }
+.empty-state { padding: 43px 20px; text-align: center; color: var(--muted); }
+.empty-state .icon { color: var(--accent); margin-bottom: 9px; }
+.empty-state strong { display: block; color: var(--ink); margin-bottom: 4px; }
+.empty-state p { font-size: 14px; }
+
+.report-guidance {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 14px 0 25px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #eeeee9;
+  color: var(--ink);
+}
+.report-guidance.danger { background: #f9eded; border-color: #e4c7c8; color: #8c1926; }
+.report-guidance.caution { background: #f2eeea; border-color: #ddd6cf; color: #50453e; }
+.report-guidance p { font-size: 14px; line-height: 1.48; }
+.report-guidance .report-action { margin-left: auto; flex: none; }
+.footnote { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 15px; }
+
+dialog {
+  width: min(525px, calc(100vw - 28px));
+  max-height: min(700px, 90vh);
+  overflow: auto;
+  padding: 28px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: 0 22px 65px #00000026;
+}
+dialog::backdrop { background: #17171689; }
+dialog h2 { margin-top: 13px; font-size: 25px; letter-spacing: -.035em; line-height: 1.16; }
+dialog p { margin-top: 11px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+dialog form { margin-top: 18px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 23px; }
+.icon-button { display: grid; place-items: center; padding: 6px; border: 0; border-radius: 3px; color: var(--muted); background: transparent; }
+.icon-button:hover { background: var(--bg); color: var(--ink); }
+.dialog-close { position: absolute; top: 13px; right: 13px; }
+#profile-name { font-family: inherit; }
+.toast {
+  position: fixed;
+  bottom: 21px;
+  right: 21px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 4;
+  max-width: calc(100% - 42px);
+  padding: 11px 15px;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 5px;
+  transition: opacity .18s, translate .18s;
+}
+.toast.visible { opacity: 1; translate: 0 0; }
+
+.message-reports { margin-top: 35px; }
+.message-reports .report-table th { background: var(--surface); }
+.message-reports .report-table-panel { border-inline: 0; border-radius: 0; }
+.message-reports :is(.record-link small, .source-column, .record-icon) { display: none; }
+.message-reports .record-link strong { font-size: 13px; }
+.specimen {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2.22;
+  background: var(--accent);
+  color: var(--ink);
+  container-type: inline-size;
+}
+.specimen-paper {
+  position: absolute;
+  left: 10%;
+  top: 15%;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  width: 79%;
+  height: 76%;
+  padding-inline: 6.5%;
+  border: 1px solid var(--ink);
+  background: #fffef9;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-4deg);
+}
+.specimen-from {
+  width: 100%;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #c6c4bd;
+  color: #5b5a54;
+  font: 500 clamp(8px, 3.5cqw, 13px)/1.25 var(--mono);
+}
+.specimen-paper b {
+  margin: .33em 0;
+  font: 700 clamp(12px, 7.2cqw, 28px)/1.08 var(--display);
+  letter-spacing: -.045em;
+}
+.specimen-url {
+  padding: .15em .22em;
+  outline: 1px solid var(--accent);
+  font: 500 clamp(8px, 4.2cqw, 16px)/1.2 var(--mono);
+  background: #fbe4e2;
+}
+.specimen-pointer {
+  position: absolute;
+  left: 73%;
+  top: 62%;
+  width: 11%;
+  aspect-ratio: 3/4;
+  background: var(--ink);
+  clip-path: polygon(0 0, 96% 51%, 61% 57%, 83% 91%, 60% 100%, 39% 65%, 14% 85%);
+}
+
+@media (max-width: 1120px) {
+  .shell { grid-template-columns: 188px minmax(0, 1fr); }
+  .topbar-inner, main { padding-inline: 26px; }
+  .overview { grid-template-columns: minmax(0, 1fr) 230px; gap: 15px; }
+  .record-icon { display: none; }
+}
+@media (max-width: 950px) {
+  .overview { grid-template-columns: 1fr; }
+  .overview-learning { max-width: none; }
+  .record-icon { display: grid; }
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(250px, .75fr); gap: 16px; }
+  .domain-figure { min-height: 137px; }
+}
+@media (max-width: 715px) {
+  .shell { display: block; }
+  .sidebar { position: static; min-height: auto; padding: 13px 15px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 3px; border: 0; border-bottom: 1px solid var(--border); }
+  .brand { margin: 0; }
+  .brand-mark { width: 33px; height: 33px; }
+  .brand strong { font-size: 17px; }
+  .sidebar > .navigation { grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px; }
+  .sidebar > .navigation a[aria-current="page"]::before { inset: auto 6px -1px; height: 2px; width: auto; }
+  .navigation a { padding-inline: 6px; min-height: 37px; gap: 5px; font-size: 13px; }
+  .navigation .icon { width: 16px; height: 16px; }
+  .sidebar-footer { grid-row: 1; grid-column: 2; margin: 0; padding: 0; }
+  .app-version { display: none; }
+  .topbar-inner { min-height: 48px; }
+  .topbar-inner, main { padding-inline: 16px; }
+  main { padding-top: 26px; }
+  .page-heading p { font-size: 15px; }
+  .hero { min-height: auto; grid-template-columns: minmax(0, 1fr); gap: 15px; margin-bottom: 15px; }
+  .hero .page-heading h1 { font-size: 38px; }
+  .domain-figure { min-height: 107px; }
+  .domain-caption::before { height: 4px; }
+  .scanner { padding: 17px 14px 0; }
+  .scanner-note { margin: 14px -14px 0; padding: 11px 14px; }
+  .overview { margin-top: 23px; }
+  .report-guidance { flex-wrap: wrap; }
+  .report-guidance p { flex: 1 0 80%; }
+  .report-guidance .report-action { margin-left: 31px; }
+}
+@media (max-width: 505px) {
+  #profile-label { display: none; }
+  .sidebar > .navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sidebar > .navigation a { justify-content: center; gap: 3px; padding-inline: 3px; font-size: 12px; }
+  .scan-controls { flex-wrap: wrap; }
+  .scan-controls .input-wrap { flex-basis: 100%; }
+  .scan-controls .button { width: 100%; min-height: 43px; }
+  .examples > span { width: 100%; }
+  .source-column, .record-chevron { display: none; }
+  .report-table th:first-child, .report-table td:first-child { padding-left: 10px; }
+  .record-icon { display: none; }
+  .record-link strong { font-size: 11px; }
+  .status { font-size: 10px; }
+  .dialog-actions { display: grid; }
+}
+@media (max-width: 350px) {
+  .sidebar > .navigation a > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
+}
+
+</style>
+  <style>
+.report-summary {
+  --report-color: var(--ink);
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  padding: 18px 22px 18px 0;
+  border-top: 2px solid var(--ink);
+}
+
+.report-summary:is(.danger, .caution) { --report-color: var(--accent-strong); }
+
+.report-score {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  min-height: 78px;
+  padding: 8px;
+  border-inline-end: 1px solid var(--border);
+  color: var(--report-color);
+  text-align: center;
+}
+
+.report-score strong {
+  font-size: 35px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.report-score strong small { font-size: .61em; }
+.report-score span { color: var(--muted); font-size: 11px; font-weight: 650; }
+
+.report-info h1 {
+  margin: 0 0 7px;
+  font-size: clamp(22px, 2.7vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.report-address,
+.fixture-address { font-family: var(--mono); font-size: 13px; }
+
+.report-address {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.report-meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.finding-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 15px 17px;
+}
+
+.finding + .finding { border-top: 1px solid var(--border); }
+
+.finding-icon,
+.course-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.finding-icon { width: 20px; height: 22px; }
+.finding strong { display: block; font-size: 14px; }
+
+.finding p,
+.course-copy p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.finding-mark {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.finding.flagged .finding-icon,
+.finding.flagged .finding-mark,
+.finding-mark.flagged { color: var(--accent-strong); }
+
+.course-list {
+  border-top: 2px solid var(--ink);
+}
+
+.course-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.course-icon { width: 26px; height: 26px; }
+.course-copy h2 { margin: 0; font-size: clamp(17px, 2.15vw, 21px); line-height: 1.25; }
+.course-copy p { max-width: 60ch; }
+
+.course-meta {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.lesson-counter { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.lesson-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  margin-top: 19px;
+}
+
+.fixture,
+.answer-panel {
+  min-width: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+.fixture { overflow: hidden; padding: 0; }
+
+.fixture-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.fixture-bar > span:last-child { margin-inline-start: auto; color: var(--muted); font-weight: 400; }
+.fixture-bar > .icon { color: var(--muted); }
+
+.fixture-body,
+.answer-panel { padding: 20px; }
+
+.fixture-sender { margin: 0 0 9px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.fixture-body h2,
+.answer-panel h2 {
+  margin: 0 0 11px;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+
+.fixture-body h2 + p { margin: 0; line-height: 1.6; }
+
+.answer-panel fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fixture-address {
+  display: block;
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-inline-start: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.answer-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 9px;
+  border-block-end: 1px solid var(--border);
+  border-inline-start: 2px solid transparent;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.answer-option:first-child { border-block-start: 1px solid var(--border); }
+.answer-option:has(input:enabled) { cursor: pointer; }
+.answer-option:has(input:enabled):hover { background: var(--bg); }
+
+.answer-option:has(input:checked) {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.answer-option:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+
+.answer-option input {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.feedback {
+  margin-top: 16px;
+  padding: 11px 12px;
+  border-inline-start: 2px solid var(--ink);
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.feedback.incorrect {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+.feedback p { margin: 5px 0 0; color: var(--ink); }
+
+.lesson-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.lesson-complete {
+  padding: clamp(22px, 4vw, 42px);
+  border-top: 2px solid var(--ink);
+}
+
+.lesson-complete .course-icon { display: none; }
+.lesson-complete h1 { margin: 0 0 8px; font-size: clamp(24px, 3.3vw, 32px); }
+.lesson-complete p { max-width: 55ch; color: var(--muted); }
+.lesson-complete .lesson-actions { margin-top: 19px; }
+
+.progress-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 26px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+
+.progress-stat {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 15px clamp(12px, 2vw, 23px) 17px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.progress-stat:first-child { padding-inline-start: 0; }
+.progress-stat + .progress-stat { border-inline-start: 1px solid var(--border); }
+.progress-stat span { color: var(--muted); font-size: 13px; font-weight: 650; }
+.progress-stat strong { font-size: clamp(25px, 3.5vw, 38px); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.progress-stat small { color: var(--muted); font-size: 13px; font-weight: 550; }
+
+.progress-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.progress-topics,
+.recommendation {
+  min-width: 0;
+  padding: 16px 18px;
+  border-top: 2px solid var(--ink);
+}
+
+.recommendation .course-icon { display: none; }
+.recommendation h2 { margin: 0 0 7px; font-size: 19px; line-height: 1.3; }
+.recommendation p { margin: 0 0 14px; color: var(--muted); line-height: 1.55; }
+
+.topic-progress { padding: 12px 0; }
+.topic-progress:first-child { padding-top: 0; }
+.topic-progress:last-child { padding-bottom: 0; }
+.topic-progress + .topic-progress { border-top: 1px solid var(--border); }
+
+.topic-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.topic-progress strong { font-size: 14px; }
+.topic-progress :is(small, span) { color: var(--muted); font-size: 13px; }
+
+.meter {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--border);
+  accent-color: var(--accent);
+  color: var(--accent);
+}
+
+.topic-progress .meter { margin-bottom: 5px; }
+.meter::-webkit-progress-bar { background: var(--border); }
+.meter::-webkit-progress-value { background: var(--accent); }
+.meter::-moz-progress-bar { background: var(--accent); }
+
+@media (max-width: 880px) {
+  .lesson-grid,
+  .progress-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+
+@media (max-width: 680px) {
+  .course-row {
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 11px;
+  }
+
+  .course-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
+}
+
+@media (max-width: 480px) {
+  .report-summary { grid-template-columns: 71px minmax(0, 1fr); gap: 11px; padding: 15px 12px 15px 0; }
+  .report-score { min-height: 62px; }
+  .report-score strong { font-size: 26px; }
+
+  .finding { grid-template-columns: 18px minmax(0, 1fr); gap: 6px 9px; padding: 12px; }
+  .finding-mark { grid-column: 2; justify-self: start; }
+  .fixture-body,
+  .answer-panel { padding: 15px; }
+
+  .progress-cards { grid-template-columns: minmax(0, 1fr); }
+  .progress-stat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+    padding: 9px 0;
+  }
+  .progress-stat + .progress-stat { border-inline-start: 0; border-top: 1px solid var(--border); }
+}
+
+</style>
+  <style>
+.integration-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(235px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.browser-demo {
+  border-color: var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.browser-demo :where(form, .browser-stage) {
+  min-width: 0;
+}
+
+.browser-chrome {
+  --chrome-text: #f5f4f0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 16px 15px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--chrome-text);
+}
+
+.browser-tab {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 0;
+  color: var(--chrome-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.browser-tab .icon { color: #bbb9b4; }
+
+.browser-controls {
+  --browser-control-height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.browser-controls .browser-address,
+.browser-controls .button {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: var(--browser-control-height);
+  border-radius: 3px;
+}
+
+.browser-controls .browser-address {
+  gap: 8px;
+  padding: 0 10px;
+  border-color: #aaa8a2;
+}
+
+.browser-controls .browser-address:focus-within,
+.browser-controls .button:focus {
+  outline: 2px solid var(--chrome-text);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.browser-controls .browser-address:has(input[aria-invalid="true"]) {
+  border-color: var(--accent, #be2431);
+}
+
+.browser-controls .browser-address .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.browser-controls .browser-address input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.browser-controls .button {
+  padding-inline: 12px;
+  border-color: #868680;
+  background: #30302e;
+  white-space: nowrap;
+}
+.browser-controls .button:hover { background: #444440; border-color: var(--chrome-text); }
+
+.browser-chrome .field-error {
+  margin: 0;
+  color: #ffdadd;
+}
+
+.browser-stage {
+  min-height: 335px;
+  padding: clamp(12px, 2vw, 23px);
+  background: var(--paper, #f5f4f0);
+}
+
+.scenario-message,
+.visit-screen {
+  --stage-color: var(--ink);
+  --stage-wash: var(--paper, #f5f4f0);
+  --stage-border: var(--border);
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--stage-border);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.visit-screen {
+  border-block-start: 3px solid var(--stage-color);
+}
+
+.visit-screen.danger,
+.visit-screen.caution {
+  --stage-color: var(--accent, #be2431);
+  --stage-wash: var(--accent-wash, #faeceb);
+  --stage-border: #dec0c0;
+}
+
+.visit-screen.danger {
+  border-block-start-width: 4px;
+}
+
+.visit-screen.danger h2 {
+  color: var(--accent-strong, #931b24);
+}
+
+.stage-kicker {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+  line-height: 1.35;
+}
+
+.stage-icon,
+.scenario-choice-icon,
+.timeline-marker {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: start;
+}
+
+.stage-icon {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--stage-border);
+  border-radius: 3px;
+  color: var(--stage-color);
+  background: var(--stage-wash);
+}
+
+.stage-kicker strong,
+.stage-kicker small,
+.scenario-choice-text strong,
+.scenario-choice-text small,
+.timeline-step strong,
+.timeline-step small {
+  display: block;
+}
+
+.stage-kicker strong {
+  color: var(--stage-color);
+  font-size: 13px;
+}
+
+.stage-kicker small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scenario-message-text {
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.scenario-message h2,
+.visit-screen h2 {
+  margin-bottom: 7px;
+  font-size: clamp(18px, 1.8vw, 22px);
+  line-height: 1.26;
+  letter-spacing: -.02em;
+}
+
+.scenario-message p,
+.visit-screen p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.scenario-link,
+.destination-preview {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--paper, #f5f4f0);
+  font-size: 13px;
+}
+
+.scenario-link summary {
+  padding-block: 2px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.scenario-link code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.destination-preview p {
+  margin-top: 3px;
+}
+
+.message-actions,
+.visit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.message-actions > *,
+.visit-actions > * {
+  max-width: 100%;
+}
+
+.visit-findings {
+  margin: 14px 0 0;
+  padding: 10px 12px 10px 26px;
+  border: 1px solid var(--stage-border);
+  border-radius: 3px;
+  background: var(--stage-wash);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.visit-findings li::marker {
+  color: var(--stage-color);
+}
+
+.visit-findings li + li {
+  margin-top: 7px;
+}
+
+.visit-findings span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.lab-sidebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lab-panel {
+  padding: 16px;
+  border-radius: 4px;
+}
+
+.lab-panel h2 {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.lab-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario-choice + .scenario-choice {
+  margin-top: 6px;
+}
+
+.scenario-choice {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-inline-start-width: 3px;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+
+.scenario-choice:hover {
+  background: var(--paper, #f5f4f0);
+}
+
+.scenario-choice[aria-pressed="true"] {
+  border-inline-start-color: var(--accent, #be2431);
+  background: var(--accent-wash, #faeceb);
+}
+
+.scenario-choice-icon {
+  width: 31px;
+  height: 31px;
+  align-self: center;
+  border-radius: 3px;
+  background: var(--paper, #f5f4f0);
+  color: var(--ink);
+}
+
+.scenario-choice[aria-pressed="true"] .scenario-choice-icon {
+  background: transparent;
+  color: var(--accent-strong, #931b24);
+}
+
+.scenario-choice-text {
+  overflow-wrap: anywhere;
+}
+
+.scenario-choice-text strong {
+  font-size: 13px;
+  line-height: 1.23;
+}
+
+.scenario-choice-text small,
+.timeline-step small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.scenario-choice > .icon {
+  color: var(--muted);
+}
+
+.timeline-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.timeline-step:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-step:not(:last-child)::after {
+  position: absolute;
+  inset-block: 24px 0;
+  inset-inline-start: 11px;
+  width: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.timeline-marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--paper, #f5f4f0);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.timeline-step strong {
+  padding-block-start: 3px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.timeline-step.current .timeline-marker {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.timeline-step.current strong {
+  color: var(--ink);
+}
+
+@media (max-width: 920px) {
+  .integration-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab-sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .browser-chrome {
+    padding-inline: 12px;
+  }
+
+  .browser-controls,
+  .lab-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .browser-controls .button {
+    white-space: normal;
+  }
+
+  .browser-stage {
+    min-height: 0;
+  }
+
+  .message-actions > .button,
+  .visit-actions > .button {
+    flex: 1 1 auto;
+  }
+}
+
+</style>
+  <style>
+.analysis-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.analysis-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.analysis-tabs .icon { display: none; }
+
+.analysis-tabs a:hover,
+.analysis-tabs a[aria-current="page"] { color: var(--ink); }
+
+.analysis-tabs a[aria-current="page"] { border-bottom-color: var(--accent); }
+
+.message-workspace,
+.message-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(250px, 1fr);
+  gap: 24px;
+}
+
+.message-composer {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 0;
+  border-top: 2px solid var(--ink);
+}
+
+.message-composer form { flex: 1; }
+
+.message-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  max-height: 70vh;
+  padding: 13px 14px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.message-composer textarea::placeholder { color: var(--muted); opacity: 1; }
+.message-composer textarea[aria-invalid="true"] { border-color: var(--accent); }
+
+.message-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.message-actions .primary .icon { display: none; }
+
+.message-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 18px -22px 0;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.message-note .icon { color: var(--muted); }
+
+.skill-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 21px 20px;
+  border-top: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.skill-entry .course-icon { display: none; }
+
+.skill-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 2px 0 14px;
+}
+
+.skill-figure :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.skill-entry h2 {
+  font-size: clamp(19px, 2.15vw, 24px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.skill-entry p {
+  margin: 8px 0 15px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.skill-entry .text-link { margin-top: auto; }
+
+.message-result { margin-top: 32px; scroll-margin-top: 16px; }
+
+.message-verdict {
+  --verdict-color: var(--ink);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px 18px;
+  border-block: 1px solid var(--border);
+  border-inline-start: 3px solid var(--verdict-color);
+  background: var(--surface);
+}
+
+.message-verdict:is(.danger, .caution) { --verdict-color: var(--accent-strong); }
+
+.verdict-icon {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  height: 26px;
+  color: var(--verdict-color);
+}
+
+.message-verdict h2 { font-size: clamp(18px, 2vw, 23px); letter-spacing: -.025em; }
+.message-verdict h2:focus { outline: none; }
+.message-verdict p { margin-top: 5px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+.message-result-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  margin-top: 25px;
+}
+
+.message-result-grid > section { min-width: 0; }
+
+.message-signal-list,
+.message-link-results,
+.message-empty {
+  border-top: 2px solid var(--ink);
+}
+
+.message-signal-list { margin: 0; padding: 0; list-style: none; }
+.message-signal { padding: 15px 16px; }
+.message-signal + .message-signal { border-top: 1px solid var(--border); }
+.message-signal strong { font-size: 14px; }
+.message-signal p { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+.message-signal blockquote {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--accent-wash);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-empty {
+  padding: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.message-link-results .source-column { display: none; }
+
+.practice-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 23px;
+  padding: 16px 18px;
+  border-inline-start: 2px solid var(--ink);
+}
+
+.practice-next > .course-icon { display: none; }
+.practice-next :is(h2, h3) { font-size: 17px; }
+.practice-next p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+
+.course-assessment {
+  margin: 0 0 24px;
+  border-inline-start-color: var(--accent);
+}
+
+.assessment-card {
+  max-width: 900px;
+  padding: clamp(16px, 3vw, 28px);
+  border-top: 2px solid var(--ink);
+}
+
+.assessment-intro { border-top-color: var(--accent); }
+.assessment-card .course-icon { display: none; }
+.assessment-card h2 { font-size: clamp(20px, 2.5vw, 25px); line-height: 1.3; }
+.assessment-card h3 { font-size: 16px; }
+.assessment-card p { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+.assessment-header {
+  display: grid;
+  gap: 7px;
+  margin-block: 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.assessment-header .page-heading { margin-bottom: 12px; color: var(--ink); }
+.assessment-header .lesson-top { margin-bottom: 0; }
+.assessment-header .lesson-top > :first-child { color: var(--ink); font-weight: 650; }
+.assessment-header .meter { margin-top: 0; }
+
+.assessment-rules,
+.assessment-topic-list {
+  margin: 14px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.assessment-rule,
+.assessment-topic {
+  display: grid;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.assessment-rule { grid-template-columns: 20px minmax(0, 1fr); }
+.assessment-rule .finding-icon { width: 20px; height: 22px; color: var(--muted); }
+.assessment-rule p { margin-top: 4px; }
+
+.assessment-topic {
+  grid-template-columns: minmax(140px, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.assessment-topic .status {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.assessment-topic .status.caution { color: var(--accent-strong); }
+
+.assessment-score-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 16px 0 22px;
+  border-block: 1px solid var(--border);
+}
+
+.assessment-score {
+  min-width: 0;
+  padding: 13px clamp(9px, 2vw, 18px) 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.assessment-score:first-child { padding-inline-start: 0; }
+.assessment-score + .assessment-score { border-inline-start: 1px solid var(--border); }
+.assessment-score strong { display: block; font-size: clamp(21px, 3.2vw, 32px); line-height: 1.25; }
+.assessment-score small { display: block; margin-top: 3px; color: var(--muted); line-height: 1.4; }
+.assessment-score > span { color: var(--muted); font-size: 13px; font-weight: 650; }
+
+.assessment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+
+@media (max-width: 900px) {
+  .message-workspace { grid-template-columns: minmax(0, 1.6fr) minmax(205px, 1fr); gap: 16px; }
+  .message-result-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .message-workspace { grid-template-columns: minmax(0, 1fr); }
+  .message-composer { padding: 16px 14px 0; }
+  .message-note { margin-inline: -14px; padding-inline: 14px; }
+  .message-composer textarea { min-height: 165px; }
+  .skill-entry { padding: 16px 14px; }
+  .skill-figure { max-width: 325px; }
+}
+
+@media (max-width: 500px) {
+  .practice-next { grid-template-columns: minmax(0, 1fr); }
+  .practice-next .button { justify-self: start; }
+  .assessment-topic { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+  .assessment-topic strong { grid-column: 1 / -1; }
+}
+
+@media (max-width: 345px) {
+  .assessment-score-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .assessment-score:last-child { grid-column: 1 / -1; border-inline-start: 0; border-top: 1px solid var(--border); padding-inline-start: 0; }
+}
+
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержимому</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Боковая панель">
+      <a class="brand" href="#message" aria-label="SafeClick, анализ сообщений">
+        <span class="brand-mark" data-icon="brand"></span>
+        <strong>SafeClick</strong>
+      </a>
+      <nav class="navigation" aria-label="Разделы приложения">
+        <a href="#message" data-nav="scan"><span data-icon="scan"></span>Анализ</a>
+        <a href="#learn" data-nav="learn"><span data-icon="learn"></span>Тренажёр</a>
+        <a href="#history" data-nav="history"><span data-icon="history"></span>История</a>
+        <a href="#progress" data-nav="progress"><span data-icon="chart"></span>Прогресс</a>
+      </nav>
+      <div class="sidebar-footer">
+        <nav class="navigation" aria-label="Интеграция с браузером">
+          <a href="#extension" data-nav="extension"><span data-icon="puzzle"></span>Демо расширения</a>
+        </nav>
+        <div class="app-version"><span class="version-dot"></span> Учебный прототип</div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div id="breadcrumb" class="breadcrumb"></div>
+          <button class="profile-button" type="button" data-action="profile" aria-label="Локальный профиль">
+            <span class="avatar" id="avatar" data-icon="user"></span>
+            <span id="profile-label">Локальный профиль</span>
+          </button>
+        </div>
+      </header>
+      <main id="content" tabindex="-1">
+        <div class="page-heading">
+          <h1>Запуск SafeClick</h1>
+          <p>Откройте готовый файл <strong>SafeClick-portable.html</strong> в Safari или Chrome с включённым JavaScript. Если вы видите этот экран в предпросмотре, сначала сохраните файл.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  "use strict";
+
+  const examples = [
+    {
+      label: "Подозрительная",
+      address: "http://bank-kabinet.login.account-center.example/verify?next=https%3A%2F%2Fexample.org",
+      level: "danger",
+    },
+    {
+      label: "Сокращённая",
+      address: "https://go.example/r7",
+      level: "caution",
+    },
+    {
+      label: "Обычная",
+      address: "https://example.org/",
+      level: "clear",
+    },
+  ];
+
+  const shorteners = new Set(["go.example", "bit.ly", "t.co", "tinyurl.com"]);
+  const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+  const codeWord = /(?:^|[^a-z0-9])(?:otp|2fa|sms|code)(?:[^a-z0-9]|$)/i;
+
+  function finding(id, title, flagged, warning, detail) {
+    return { id, title, flagged, detail: flagged ? warning : detail };
+  }
+
+  function analyze(input) {
+    const raw = typeof input === "string" ? input.trim() : "";
+    if (!raw) {
+      return { error: "Введите ссылку или адрес сайта." };
+    }
+
+    const invalidAddress = { error: "Введите веб-адрес, например https://example.org/." };
+    const explicitProtocol = /^https?:\/\//i.test(raw);
+    const authority = raw.replace(/^https?:\/\//i, "").split(/[/?#]/, 1)[0];
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(raw);
+    const bareDomainWithPort = /^[^:@]+\.[^:@]+:\d+$/.test(authority);
+    const containsUserinfo = authority.includes("@");
+
+    if (!authority || /[\s\\\x00-\x1f\x7f]/u.test(raw)) {
+      return invalidAddress;
+    }
+
+    if (!explicitProtocol && (containsUserinfo || (hasScheme && !bareDomainWithPort))) {
+      return invalidAddress;
+    }
+
+    let url;
+    try {
+      url = new URL(explicitProtocol ? raw : "https://" + raw);
+    } catch {
+      return invalidAddress;
+    }
+
+    const hostname = url.hostname.replace(/\.$/, "");
+    const labels = hostname.split(".");
+    const isIp = hostname.startsWith("[") || /^(?:\d+\.){3}\d+$/.test(hostname);
+    if (!isIp && (hostname.length > 253 || !labels.every(label => domainLabel.test(label)))) {
+      return invalidAddress;
+    }
+
+    if (!explicitProtocol && !isIp && labels.length === 1 && hostname !== "localhost") {
+      return invalidAddress;
+    }
+
+    const international = labels.some(label => label.startsWith("xn--"));
+    const shortLink = shorteners.has(hostname.replace(/^www\./, ""));
+    const parameters = Array.from(url.searchParams.values());
+    const nestedAddress = parameters.some(value => /^https?:\/\//i.test(value.trim()));
+    const manyParameters = parameters.length >= 4;
+    const longAddress = raw.length > 120;
+    let structureWarning = "Длинный адрес трудно сверить целиком. Проверьте источник ссылки.";
+    if (nestedAddress) {
+      structureWarning = "В параметрах указан ещё один веб-адрес. Он может обозначать переход на другую страницу.";
+    } else if (manyParameters) {
+      structureWarning = "В ссылке четыре параметра или больше. Сверьте её с адресом из известного источника.";
+    }
+
+    const findings = [
+      finding(
+        "protocol", "Протокол", url.protocol === "http:",
+        "HTTP передаёт данные без шифрования.",
+        explicitProtocol ? "В адресе указан HTTPS." : "Для введённого домена использован HTTPS.",
+      ),
+      finding(
+        "subdomains", "Части домена", !isIp && labels.length >= 4,
+        "Имя состоит из нескольких частей. Знакомое слово слева может быть поддоменом. Сверьте имя сайта целиком.",
+        isIp ? "Для IP-адреса проверка поддоменов неприменима." : "В имени домена до трёх частей.",
+      ),
+      finding(
+        "hostname", "Написание имени сайта", isIp || international,
+        isIp
+          ? "В ссылке указан IP-адрес. По нему трудно узнать, какой организации принадлежит сайт."
+          : "У домена международное написание. Буквы из разных алфавитов могут выглядеть одинаково.",
+        "В имени домена используются латинские буквы, цифры, точки или дефисы.",
+      ),
+      finding(
+        "userinfo", "Знак @ в адресе", containsUserinfo,
+        "Всё перед знаком @ относится к данным пользователя. Имя сайта указано после @.",
+        "Перед именем сайта нет данных пользователя.",
+      ),
+      finding(
+        "shortener", "Сокращённая ссылка", shortLink,
+        "Этот домен есть в списке сокращателей. Адрес конечной страницы скрыт за короткой ссылкой.",
+        "Совпадений со списком сокращателей нет.",
+      ),
+      finding(
+        "structure", "Длина и параметры", nestedAddress || manyParameters || longAddress,
+        structureWarning,
+        "Адрес укладывается в 120 символов, содержит меньше четырёх параметров и обходится без вложенного веб-адреса.",
+      ),
+    ];
+
+    const flaggedCount = findings.filter(item => item.flagged).length;
+    const level = flaggedCount >= 2 ? "danger" : flaggedCount === 1 ? "caution" : "clear";
+    const mentionsCode = codeWord.test(url.pathname) || Array.from(url.searchParams.keys()).some(key => codeWord.test(key));
+    const training = mentionsCode ? "codes" : containsUserinfo ? "mail" : "links";
+
+    return {
+      address: url.origin + "/",
+      host: url.hostname,
+      level,
+      findings,
+      training,
+    };
+  }
+
+  window.SverkaScan = { analyze, examples };
+})();
+
+window.SverkaExercises = [
+  {
+    id: "links",
+    title: "Ссылки и адреса",
+    description: "Проверьте, куда ведёт ссылка, прежде чем открывать её или вводить данные.",
+    recommendation: "Если адрес вызывает сомнения, откройте нужный сервис через закладку или знакомое приложение.",
+    icon: "link",
+    questions: [
+      {
+        kind: "Сообщение",
+        sender: "Доставка",
+        subject: "Посылка задержана",
+        message: "В сообщении просят доплатить за доставку. Вы ждёте посылку, но в приложении такой доплаты не видно.",
+        address: "parcel-help.example/track",
+        prompt: "Как проверить, нужна ли доплата?",
+        options: [
+          "Оплатить по ссылке, раз я жду посылку",
+          "Открыть заказ в приложении доставки",
+          "Открыть ссылку и довериться логотипу"
+        ],
+        correct: 1,
+        explanation: "В приложении виден статус вашего заказа. На незнакомой странице даже небольшая доплата может закончиться утечкой данных карты."
+      },
+      {
+        kind: "Адрес",
+        sender: "Чат учебной группы",
+        subject: "Расписание на неделю",
+        message: "Староста прислал расписание. Вы сравнили адрес с сохранённой закладкой портала и убедились, что домены совпадают.",
+        address: "campus.example/schedule",
+        prompt: "Можно ли открыть расписание?",
+        options: [
+          "Да, я сверил домен с закладкой портала",
+          "Да, достаточно того, что ссылку прислал староста",
+          "Нет, ссылки из групповых чатов всегда опасны"
+        ],
+        correct: 0,
+        explanation: "В этом адресе домен campus.example совпадает с доменом в закладке. Вы проверили, куда ведёт ожидаемая ссылка."
+      },
+      {
+        kind: "Сообщение",
+        sender: "Покупатель на маркетплейсе",
+        subject: "Оплата за учебник",
+        message: "Покупатель говорит, что уже оплатил учебник, и предлагает открыть отдельную страницу для получения денег. В приложении заказ ещё не оплачен.",
+        address: "market-payout.example/receipt",
+        prompt: "Как поступить с оплатой?",
+        options: [
+          "Открыть ссылку, если она выглядит как страница магазина",
+          "Попросить скриншот и отдать учебник после его получения",
+          "Проверить оплату в приложении маркетплейса"
+        ],
+        correct: 2,
+        explanation: "Статус заказа в приложении покажет, поступила ли оплата. Чужая страница или скриншот могут создать ложное впечатление, что деньги уже пришли."
+      }
+    ]
+  },
+  {
+    id: "mail",
+    title: "Письма и вложения",
+    description: "Сверьте отправителя и контекст, прежде чем отвечать на письмо или открывать файл.",
+    recommendation: "Неожиданную просьбу можно проверить у отправителя по уже известному вам контакту.",
+    icon: "mail",
+    questions: [
+      {
+        kind: "Письмо",
+        sender: "Учебный офис",
+        subject: "Список допущенных к зачёту",
+        message: "В письме просят сегодня открыть вложение с допусками. Обычно эти списки публикуют в личном кабинете. Адрес отправителя вам незнаком.",
+        address: "office@campus-notice.example",
+        prompt: "Как проверить свой допуск?",
+        options: [
+          "Открыть вложение, если название файла знакомо",
+          "Зайти в личный кабинет через закладку",
+          "Переслать письмо в группу и попросить открыть файл"
+        ],
+        correct: 1,
+        explanation: "Личный кабинет даёт доступ к списку без открытия вложения. Открытие неожиданного файла может запустить вредоносную программу."
+      },
+      {
+        kind: "Письмо",
+        sender: "Кампусная библиотека",
+        subject: "Срок возврата книги",
+        message: "Письмо пришло с привычного адреса библиотеки. Дату возврата вы уже сверили в личном кабинете. В письме нет ссылок и вложений.",
+        address: "library@campus.example",
+        prompt: "Что можно сделать с этим напоминанием?",
+        options: [
+          "Отправить библиотеке фото студенческого билета",
+          "Попросить отправителя прислать ссылку для подтверждения",
+          "Записать проверенную дату в календарь"
+        ],
+        correct: 2,
+        explanation: "Дата совпала с записью в личном кабинете. Её можно добавить в календарь без отправки документов или перехода по ссылке."
+      },
+      {
+        kind: "Письмо",
+        sender: "Куратор группы",
+        subject: "Анкета для общежития",
+        message: "Письмо подписано знакомым именем, но пришло с нового адреса. В нём просят прислать скан паспорта до конца дня.",
+        address: "curator@residence-form.example",
+        prompt: "Как проверить просьбу?",
+        options: [
+          "Написать куратору по уже известному контакту",
+          "Ответить на это письмо и спросить, действительно ли оно от куратора",
+          "Отправить скан, раз подпись совпадает"
+        ],
+        correct: 0,
+        explanation: "Знакомая подпись в письме не подтверждает личность отправителя. Через сохранённый контакт можно отдельно узнать, нужна ли анкета и как безопасно её подать."
+      }
+    ]
+  },
+  {
+    id: "codes",
+    title: "Одноразовые коды",
+    description: "Решите, когда код можно ввести и как действовать, если его просит другой человек.",
+    recommendation: "Вводите код только в сервисе, который вы сами открыли для нужного вам действия.",
+    icon: "key",
+    questions: [
+      {
+        kind: "Сообщение",
+        sender: "Чат поддержки доставки",
+        subject: "Уточнение по посылке",
+        message: "Собеседник просит переслать код, чтобы изменить время доставки. В сообщении с кодом сказано, что он подтверждает вход в аккаунт.",
+        address: "",
+        prompt: "Что сделать с кодом?",
+        options: [
+          "Переслать код, если собеседник знает номер заказа",
+          "Не передавать код и проверить заказ в приложении",
+          "Отправить код после того, как собеседник назовёт своё имя"
+        ],
+        correct: 1,
+        explanation: "Получив код для входа, другой человек может войти в ваш аккаунт. Время доставки можно проверить через приложение."
+      },
+      {
+        kind: "Сообщение",
+        sender: "Портал кампуса",
+        subject: "Код для входа",
+        message: "Вы открыли портал из закладки и сами начали вход. На экране ожидают код. В сообщении указано, что код выдан для входа на этот портал.",
+        address: "campus.example/sign-in",
+        prompt: "Где можно использовать код?",
+        options: [
+          "В форме входа на портале, который я открыл из закладки",
+          "В ответном сообщении отправителю",
+          "В чате группы, если кто-то обещает помочь со входом"
+        ],
+        correct: 0,
+        explanation: "Вы сами начали вход и сверили его назначение с сообщением. Код нужен только в открытой вами форме входа."
+      },
+      {
+        kind: "Сообщение",
+        sender: "Маркетплейс",
+        subject: "Неожиданный запрос на восстановление",
+        message: "Пришёл код для сброса пароля, хотя вы его не запрашивали. В том же сообщении предлагают открыть страницу проверки аккаунта.",
+        address: "market-review.example/account",
+        prompt: "Как проверите, что с аккаунтом всё в порядке?",
+        options: [
+          "Открою страницу из сообщения и введу код",
+          "Отвечу на сообщение и попрошу отменить запрос",
+          "Проверю активность аккаунта в знакомом приложении"
+        ],
+        correct: 2,
+        explanation: "Неожиданный код может означать, что кто-то запустил восстановление пароля. Проверить входы и настройки можно в знакомом приложении без передачи кода."
+      }
+    ]
+  }
+];
+
+window.SverkaScenarios = [
+  {
+    id: "delivery",
+    kind: "СМС",
+    title: "Статус посылки",
+    sender: "Служба доставки",
+    subject: "Время выдачи изменилось",
+    message: "Вы ждёте посылку. В СМС просят открыть ссылку, чтобы посмотреть новое время выдачи.",
+    action: "Посмотреть статус",
+    address: "http://delivery.login.parcel-check.example/status",
+    destinationTitle: "",
+    destinationText: "",
+  },
+  {
+    id: "chat",
+    kind: "Чат",
+    title: "Сообщение в чате курса",
+    sender: "Учебная группа",
+    subject: "Новая аудитория для семинара",
+    message: "В чате пишут, что семинар перенесли в другую аудиторию. Её номер предлагают посмотреть по короткой ссылке.",
+    action: "Посмотреть аудиторию",
+    address: "https://go.example/r7",
+    destinationTitle: "",
+    destinationText: "",
+  },
+  {
+    id: "campus",
+    kind: "Портал",
+    title: "Расписание кампуса",
+    sender: "Учебный портал",
+    subject: "Расписание на среду",
+    message: "На портале обновилось расписание. Домен ссылки совпадает с доменом в вашей закладке.",
+    action: "Открыть расписание",
+    address: "https://schedule.campus.example/",
+    destinationTitle: "Расписание на среду",
+    destinationText: "В 10:30 семинар по статистике в аудитории 304. В 12:10 практикум по программированию в аудитории 218.",
+  },
+];
+
+(() => {
+  "use strict";
+
+  const example = [
+    "Уведомление учебного кампуса",
+    "Доступ к кабинету приостановят через 15 минут. Срочно пришлите код из СМС ответом на сообщение.",
+    "Страница проверки: http://campus.login.access-check.example/confirm",
+    "Справка: https://example.org/.",
+  ].join("\n");
+
+  const urlTokens = /(?:[a-z][a-z\d+.-]*:\/\/|(?:https?|mailto|javascript|data|file|ftp|tel|sms):)[^\s<>"'«»“”‘’]+|(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+(?:xn--[a-z\d-]+|[\p{L}]{2,63})(?::\d+)?(?:[/?#][^\s<>"'«»“”‘’]*)?/giu;
+  const emailTokens = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,63}/gu;
+  const plainDomains = new Set([
+    "app", "biz", "cloud", "com", "dev", "edu", "example", "gov", "info", "museum", "name", "net", "online",
+    "org", "pro", "shop", "site", "store", "tech", "test", "website", "xyz", "онлайн", "рус", "рф",
+  ]);
+  const closingBrackets = { ")": "(", "]": "[", "}": "{" };
+  const priorScheme = /(?:^|[^\p{L}\p{N}_])[a-z][a-z\d+.-]*:$/iu;
+
+  function words(parts) {
+    return new RegExp("(^|[^\\p{L}\\p{N}_])(" + parts.join("|") + ")(?![\\p{L}\\p{N}_])", "giu");
+  }
+
+  function wordRanges(text, pattern) {
+    return Array.from(text.matchAll(pattern), match => {
+      // The boundary is part of the match, while the quoted evidence starts after it.
+      const start = match.index + match[1].length;
+      return [start, start + match[2].length];
+    });
+  }
+
+  const shareActions = words([
+    "сообщи(?:те|ть)?", "пришли(?:те)?", "присла(?:ть|ли)", "присыла(?:й(?:те)?|ть)", "отправ(?:ь(?:те)?|ить)",
+    "перешли(?:те)?", "пересыла(?:й(?:те)?|ть)", "перешлите", "переда(?:й(?:те)?|ть)", "продиктуй(?:те)?",
+    "назови(?:те)?", "скинь(?:те)?", "предоставь(?:те)?", "вышли(?:те)?", "запрашиваем", "нуж(?:ен|на|ны) ваш(?:и|а)?",
+    "send", "share", "forward", "provide", "reply with", "tell (?:me|us)", "(?:we|i) need your",
+  ]);
+  const entryActions = words([
+    "введи(?:те)?", "ввести", "укажи(?:те)?", "указать", "впиши(?:те)?",
+    "enter", "type", "fill in", "submit",
+  ]);
+  const uploadActions = words([
+    "прикрепи(?:те)?", "прикрепить", "загрузи(?:те)?", "загрузить", "upload", "attach",
+  ]);
+  const secrets = words([
+    "парол(?:ь|я|ем|и|ей)", "одноразов(?:ый|ого|ые) код(?:а|ы|ов)?", "пин[- ]?код(?:а|ы)?",
+    "код(?:а|ы|ов)?\\s+(?:из\\s+(?:смс|sms|сообщения|письма)|(?:для\\s+)?(?:подтверждения|входа|доступа)|с\\s+оборот(?:а|ной стороны))",
+    "смс[- ]код(?:а|ы)?", "ключ(?:и|а)? доступа", "otp", "cvv", "cvc", "pin(?: code)?", "passwords?",
+    "passcodes?", "(?:verification|security|login|sms) codes?", "one[- ]time (?:passcodes?|passwords?|codes?)",
+  ]);
+  const unspecifiedCode = words([
+    "код(?:а|ы|ов)?(?!\\s+(?:купона|товара|заказа|программы|скидки|ошибки))",
+    "(?:your|the) code(?!\\s+(?:snippet|sample|example|review))",
+  ]);
+  const personalData = words([
+    "номер(?:а)?\\s+(?:банковской\\s+)?карты", "данные\\s+(?:банковской\\s+)?карты",
+    "(?:серию|серия|номер|фото|скан) паспорта", "паспортн(?:ые|ых) данн(?:ые|ых)", "снилс", "инн",
+    "(?:credit |debit )?card (?:number|details)", "passport (?:number|details|photo)", "bank (?:account )?details",
+  ]);
+  const pressure = words([
+    "срочно", "немедленно", "прямо сейчас", "безотлагательно", "последнее предупреждение", "иначе",
+    "(?:осталось|в течение|в ближайшие)\\s+\\d+\\s*(?:минут(?:ы|у)?|час(?:а|ов)?)",
+    "(?:аккаунт|доступ|сч[её]т)\\s+(?:будет\\s+)?(?:заблокирован|заблокируют|приостановят)",
+    "urgent(?:ly)?", "immediately", "right now", "final notice", "or else", "will be (?:suspended|blocked)",
+    "within\\s+\\d+\\s*(?:minutes?|hours?)",
+  ]);
+  const directPayment = words([
+    "(?:до)?оплати(?:те)?", "заплати(?:те)?", "внес(?:и|ите)\\s+(?:оплату|плат[её]ж|предоплату|залог)",
+    "please pay(?!\\s+attention)", "pay\\s+(?:now|here|online)",
+  ]);
+  const transferActions = words([
+    "переведи(?:те)?", "перечисли(?:те)?", "перевести", "заплатить", "оплатить", "пополни(?:те)?",
+    "pay", "transfer", "wire", "send", "отправ(?:ь(?:те)?|ить)",
+  ]);
+  const money = words([
+    "деньги", "сумм(?:у|а|ы)", "сч[её]т", "плат[её]ж", "пошлину", "взнос", "залог", "комиссию", "предоплату",
+    "money", "fee", "bill", "invoice", "deposit", "payment",
+    "[$€£₽]\\s*\\d+(?:[.,]\\d+)?", "\\d+(?:[.,]\\d+)?\\s*(?:[$€£₽]|руб(?:лей|ля|ль)?|usd|eur|dollars?)",
+  ]);
+  const negativePrefix = /(?:^|[^\p{L}\p{N}_])(?:не(?:\s+(?:надо|нужно|следует|стоит|просим|требуем|пытайтесь|никому)){0,2}|(?:do\s+not|don['’]t|never|not|no need to)(?:\s+(?:(?:ask|tell|require)\s+(?:you\s+)?to|ever))?)\s+$/iu;
+
+  function trimLink(token) {
+    let end = token.length;
+    const balances = { "(": 0, "[": 0, "{": 0 };
+    for (const character of token) {
+      if (Object.prototype.hasOwnProperty.call(balances, character)) {
+        balances[character]++;
+      } else if (Object.prototype.hasOwnProperty.call(closingBrackets, character)) {
+        balances[closingBrackets[character]]--;
+      }
+    }
+    while (end) {
+      const character = token[end - 1];
+      const opening = closingBrackets[character];
+      if (opening && balances[opening] < 0) {
+        balances[opening]++;
+      } else if (!/[.,;:!?…]/u.test(character)) {
+        break;
+      }
+      end--;
+    }
+    return token.slice(0, end);
+  }
+
+  function extractLinks(text) {
+    const links = [];
+    const seen = new Set();
+    const searchable = [];
+    let last = 0;
+    for (const match of text.matchAll(urlTokens)) {
+      const before = text[match.index - 1] || "";
+      const after = text[match.index + match[0].length] || "";
+      if (/[\p{L}\p{N}_.@/\\-]/u.test(before) || /[\p{L}\p{N}_@-]/u.test(after)) continue;
+      if (priorScheme.test(text.slice(Math.max(0, match.index - 64), match.index))) continue;
+
+      const candidate = trimLink(match[0]);
+      const protocol = /^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.exec(candidate);
+      const explicit = /^https?:\/\//i.test(candidate);
+      const labels = candidate.split(/[:/?#]/, 1)[0].toLowerCase().split(".");
+      const suffix = labels[labels.length - 1];
+      const resemblesDomain = /^www\./i.test(candidate) || /[/:?#]/u.test(candidate)
+        || /^[a-z]{2}$/i.test(suffix) || suffix.startsWith("xn--") || plainDomains.has(suffix);
+      if (!protocol && !resemblesDomain) continue;
+
+      searchable.push(text.slice(last, match.index), " ".repeat(candidate.length));
+      last = match.index + candidate.length;
+      if (links.length === 6 || (protocol && !explicit)) continue;
+
+      const result = window.SverkaScan.analyze(candidate);
+      if (result.error) continue;
+      const canonical = new URL(explicit ? candidate : "https://" + candidate).href;
+      if (seen.has(canonical)) continue;
+      seen.add(canonical);
+      links.push(result);
+    }
+    searchable.push(text.slice(last));
+    return {
+      links,
+      text: searchable.join("").replace(emailTokens, address => " ".repeat(address.length)),
+    };
+  }
+
+  function request(clauses, actions, objects) {
+    for (const clause of clauses) {
+      const targets = objects ? wordRanges(clause[0], objects) : [];
+      if (objects && !targets.length) continue;
+      for (const [actionStart, actionEnd] of wordRanges(clause[0], actions)) {
+        if (negativePrefix.test(clause[0].slice(0, actionStart))) continue;
+        if (!objects) return [clause.index + actionStart, clause.index + actionEnd];
+        for (const [targetStart, targetEnd] of targets) {
+          if (Math.max(targetStart - actionEnd, actionStart - targetEnd) > 72) continue;
+          return [clause.index + Math.min(targetStart, actionStart), clause.index + Math.max(targetEnd, actionEnd)];
+        }
+      }
+    }
+    return null;
+  }
+
+  function analyze(input) {
+    const source = typeof input === "string" ? input.trim() : "";
+    if (!source) return { error: "Вставьте текст сообщения." };
+
+    const { links, text } = extractLinks(source);
+    const clauses = Array.from(text.matchAll(/[^.!?;\r\n]+/g));
+    const sharedSecret = request(clauses, shareActions, secrets);
+    const enteredSecret = request(clauses, entryActions, secrets);
+    const requestedCode = request(clauses, shareActions, unspecifiedCode) || request(clauses, entryActions, unspecifiedCode);
+    const secret = sharedSecret || enteredSecret || requestedCode;
+    const urgency = request(clauses, pressure);
+    const payment = request(clauses, directPayment, money) || request(clauses, transferActions, money)
+      || request(clauses, directPayment);
+    const personal = request(clauses, shareActions, personalData) || request(clauses, entryActions, personalData)
+      || request(clauses, uploadActions, personalData);
+    const flaggedLink = links.find(link => link.level === "danger") || links.find(link => link.level === "caution");
+    const signals = [];
+
+    function add(range, id, title, detail) {
+      if (!range) return;
+      const excerpt = source.slice(range[0], range[1]).replace(/\s+/gu, " ");
+      signals.push({ id, title, detail, excerpt: excerpt.length > 140 ? excerpt.slice(0, 139) + "…" : excerpt });
+    }
+
+    add(secret, "secret", sharedSecret || enteredSecret ? "Запрос секретных данных" : "Запрос кода", sharedSecret
+      ? "В сообщении просят передать код подтверждения, пароль или другой секрет."
+      : enteredSecret
+        ? "В сообщении просят ввести код подтверждения, пароль или другой секрет. Сначала откройте знакомый сервис самостоятельно."
+        : "В тексте просят сообщить или ввести код. Уточните назначение кода через знакомый канал.");
+    add(urgency, "urgency", "Давление и спешка", "Сообщение торопит с решением или предупреждает о последствиях.");
+    add(payment, "payment", "Просьба об оплате", "Сообщение предлагает заплатить или перевести деньги. Сверьте запрос отдельно.");
+    add(personal, "personal", "Запрос личных данных", "Сообщение просит указать или отправить данные документа, счёта или карты.");
+
+    if (flaggedLink) {
+      signals.push({
+        id: "link",
+        title: "Необычный адрес ссылки",
+        detail: "В адресе одного из сайтов отмечены признаки, которые стоит проверить отдельно.",
+        excerpt: flaggedLink.address,
+      });
+    }
+
+    const danger = sharedSecret
+      || (secret && (urgency || payment || personal || flaggedLink))
+      || (payment && (urgency || personal || flaggedLink))
+      || (personal && (urgency || flaggedLink))
+      || (urgency && flaggedLink?.level === "danger");
+    const level = danger ? "danger" : signals.length ? "caution" : "clear";
+    const topic = secret ? "codes" : urgency || payment || personal ? "mail" : links.length ? "links" : "mail";
+    let guidance = "Явных признаков в тексте и найденных адресах нет. Сверьте отправителя, если сообщение просит что-то сделать.";
+    if (sharedSecret) {
+      guidance = "Не отправляйте код или пароль в ответ. Откройте сервис самостоятельно и проверьте уведомления.";
+    } else if (secret) {
+      guidance = "Прежде чем вводить код, откройте сервис самостоятельно и сверьте, какое действие код подтверждает.";
+    } else if (payment) {
+      guidance = "Перед оплатой проверьте счёт в приложении сервиса или по знакомому номеру.";
+    } else if (personal) {
+      guidance = "Откройте знакомый сервис и проверьте, запрашивал ли он эти данные.";
+    } else if (flaggedLink) {
+      guidance = "Найдите нужный сервис через его приложение или знакомую закладку.";
+    } else if (urgency) {
+      guidance = "Возьмите паузу и уточните просьбу у отправителя через знакомый канал связи.";
+    }
+    return { level, signals, links, topic, guidance };
+  }
+
+  window.SafeClickMessage = { analyze, example };
+})();
+
+(() => {
+  'use strict';
+
+  const topics = [
+    {
+      id: 'links',
+      icon: 'link',
+      title: 'Ссылки и адреса',
+      rule: 'Сверяйте домен с закладкой или открывайте нужный раздел через знакомое приложение.',
+    },
+    {
+      id: 'mail',
+      icon: 'mail',
+      title: 'Письма и вложения',
+      rule: 'Неожиданную просьбу о файле или документе проверьте через уже известный контакт отправителя.',
+    },
+    {
+      id: 'codes',
+      icon: 'key',
+      title: 'Одноразовые коды',
+      rule: 'Вводите код только в открытом вами сервисе для действия, которое начали сами.',
+    },
+  ];
+
+  const rounds = {
+    before: [
+      {
+        kind: 'Чат',
+        sender: 'Учебная группа',
+        subject: 'Архив лекций',
+        message: 'В чате появилась ссылка на конспекты. Страница просит пароль от кампуса. Обычно материалы курса лежат в личном кабинете.',
+        address: 'lecture-files.example/materials',
+        prompt: 'Где лучше взять материалы?',
+        options: [
+          'Войти на страницу из чата, если там указано название курса',
+          'Открыть личный кабинет из закладки и найти материалы курса',
+          'Спросить в том же чате, у кого уже получилось войти',
+        ],
+        correct: 1,
+      },
+      {
+        kind: 'Письмо',
+        sender: 'Преподаватель',
+        subject: 'Новые требования к зачёту',
+        message: 'С незнакомого адреса пришло письмо от имени преподавателя. В нём просят открыть файл с новыми требованиями к зачёту.',
+        address: 'seminar@course-notice.example',
+        prompt: 'Как проверить, что требования изменились?',
+        options: [
+          'Открыть файл, если тема письма совпадает с названием курса',
+          'Ответить на письмо и попросить подтвердить, кто его отправил',
+          'Написать преподавателю через знакомый канал курса',
+        ],
+        correct: 2,
+      },
+      {
+        kind: 'Сообщение',
+        sender: 'Библиотека кампуса',
+        subject: 'Код входа в библиотеку',
+        message: 'Вы открыли приложение библиотеки с главного экрана телефона и запросили код для входа. Сообщение с кодом пришло сразу после запроса.',
+        prompt: 'Где можно использовать код?',
+        options: [
+          'Ввести код в уже открытом приложении библиотеки',
+          'Отправить код ответным сообщением библиотеке',
+          'Передать код знакомому, чтобы он проверил вход',
+        ],
+        correct: 0,
+      },
+    ],
+    after: [
+      {
+        kind: 'Чат',
+        sender: 'Команда проекта',
+        subject: 'Бронирование комнаты',
+        message: 'Одногруппница прислала ссылку на бронирование комнаты. Вы сверили домен с закладкой центра, где раньше бронировали комнаты.',
+        address: 'rooms.campus.example/book',
+        prompt: 'Как продолжить бронирование?',
+        options: [
+          'Найти форму через первый результат поиска',
+          'Подождать подтверждения от других участников чата',
+          'Открыть страницу бронирования на сверенном домене',
+        ],
+        correct: 2,
+      },
+      {
+        kind: 'Письмо',
+        sender: 'Стипендиальный отдел',
+        subject: 'Подтверждение выплаты',
+        message: 'Письмо пришло с нового адреса. Для подтверждения выплаты просят прислать копию студенческого билета ответным письмом.',
+        address: 'help@campus-grant.example',
+        prompt: 'Как узнать, действительно ли нужен документ?',
+        options: [
+          'Связаться с отделом по контакту с официального портала',
+          'Запросить в ответ на письмо служебный номер заявки',
+          'Выслать копию билета, закрыв на снимке номер',
+        ],
+        correct: 0,
+      },
+      {
+        kind: 'Сообщение',
+        sender: 'Сервис доставки',
+        subject: 'Неожиданный код для входа',
+        message: 'Вы не начинали вход, но получили код. В переписке о заказе собеседник просит назвать этот код, чтобы подтвердить скидку.',
+        prompt: 'Как поступить?',
+        options: [
+          'Назвать код, если собеседник знает номер заказа',
+          'Оставить код при себе и проверить заказ в приложении',
+          'Попросить собеседника прислать новый код для скидки',
+        ],
+        correct: 1,
+      },
+    ],
+  };
+
+  function start() {
+    return { phase: 'before', before: [], after: [] };
+  }
+
+  function advance(session) {
+    return session?.phase === 'review' ? { ...session, phase: 'after' } : session;
+  }
+
+  function answer(session, value) {
+    const phase = session?.phase;
+    if ((phase !== 'before' && phase !== 'after') || typeof value !== 'string' || !/^[0-2]$/.test(value)) {
+      return session;
+    }
+
+    const responses = session[phase];
+    if (!Array.isArray(responses) || responses.length >= rounds[phase].length) {
+      return session;
+    }
+
+    const updated = [...responses, Number(value)];
+    const finishedPhase = phase === 'before' ? 'review' : 'result';
+    return {
+      ...session,
+      [phase]: updated,
+      phase: updated.length === rounds[phase].length ? finishedPhase : phase,
+    };
+  }
+
+  function renderIntro({ icon, heading }) {
+    return `
+      ${heading('Проверка навыка', 'Примите решения в ситуациях, похожих на обычные сообщения, и сравните свои ответы до и после разбора.')}
+      <section class="panel assessment-card assessment-intro" aria-labelledby="assessment-intro-title">
+        <span class="course-icon">${icon('shield', 24)}</span>
+        <h2 id="assessment-intro-title">Как проходит проверка</h2>
+        <p>Сначала вы решите задачи про ссылки, письма и коды. Затем познакомитесь с правилами и примените их в новых ситуациях.</p>
+        <div class="assessment-actions">
+          <button class="button primary" type="button" data-action="assessment-start">Начать проверку ${icon('arrow', 16)}</button>
+        </div>
+      </section>`;
+  }
+
+  function renderQuestion(phase, index, { icon, escapeHtml, heading, meter }) {
+    const question = rounds[phase][index];
+    const topic = topics[index];
+    const round = phase === 'before' ? 'До разбора' : 'После разбора';
+    const progress = `Задание ${index + 1} из ${topics.length}`;
+    return `
+      <div class="assessment-header">
+        ${heading('Проверка навыка', 'Прочитайте ситуацию и выберите действие, которое подходит в этом случае.')}
+        <div class="lesson-top">
+          <span>${escapeHtml(round)}</span>
+          <span class="lesson-counter">${escapeHtml(progress)}</span>
+        </div>
+        ${meter(index, topics.length, round)}
+      </div>
+      <div class="lesson-grid">
+        <article class="panel fixture">
+          <div class="fixture-bar">${icon(topic.icon, 17)} ${escapeHtml(question.kind)} <span>Учебная ситуация</span></div>
+          <div class="fixture-body">
+            <div class="fixture-sender">${escapeHtml(question.sender)}</div>
+            <h2>${escapeHtml(question.subject)}</h2>
+            <p>${escapeHtml(question.message)}</p>
+            ${question.address ? `<code class="fixture-address">${escapeHtml(question.address)}</code>` : ''}
+          </div>
+        </article>
+        <section class="panel answer-panel" aria-labelledby="assessment-question">
+          <h2 id="assessment-question">${escapeHtml(question.prompt)}</h2>
+          <form id="assessment-form">
+            <fieldset aria-labelledby="assessment-question">
+              ${question.options.map((option, optionIndex) => `
+                <label class="answer-option">
+                  <input type="radio" name="response" value="${escapeHtml(optionIndex)}" required>
+                  <span>${escapeHtml(option)}</span>
+                </label>`).join('')}
+            </fieldset>
+            <div class="assessment-actions lesson-actions">
+              <button class="button primary" type="submit">Продолжить ${icon('arrow', 16)}</button>
+            </div>
+          </form>
+        </section>
+      </div>`;
+  }
+
+  function renderReview({ icon, escapeHtml, heading }) {
+    return `
+      ${heading('Проверка навыка', 'Первая часть завершена. Вспомните правила, которые пригодятся в новых ситуациях.')}
+      <section class="panel assessment-card assessment-review" aria-labelledby="assessment-review-title">
+        <h2 id="assessment-review-title">Правила перед второй частью</h2>
+        <ul class="assessment-rules">
+          ${topics.map(topic => `
+            <li class="assessment-rule">
+              <span class="finding-icon">${icon(topic.icon, 18)}</span>
+              <div><strong>${escapeHtml(topic.title)}</strong><p>${escapeHtml(topic.rule)}</p></div>
+            </li>`).join('')}
+        </ul>
+        <div class="assessment-actions">
+          <button class="button primary" type="button" data-action="assessment-advance">Перейти ко второй части ${icon('arrow', 16)}</button>
+        </div>
+      </section>`;
+  }
+
+  function renderResults(session, { icon, escapeHtml, heading, meter }) {
+    const comparisons = topics.map((topic, index) => ({
+      ...topic,
+      before: session.before[index] === rounds.before[index].correct,
+      after: session.after[index] === rounds.after[index].correct,
+    }));
+    const beforeScore = comparisons.filter(topic => topic.before).length;
+    const afterScore = comparisons.filter(topic => topic.after).length;
+    const change = afterScore - beforeScore;
+    const changeLabel = change > 0 ? `+${change}` : change;
+    const status = change > 0 ? 'Во второй части верных ответов стало больше.'
+      : change < 0 ? 'Во второй части верных ответов стало меньше.'
+      : 'В обеих частях одинаковое число верных ответов.';
+    const missed = comparisons.find(topic => !topic.after) || comparisons.find(topic => !topic.before);
+    const recommended = missed || comparisons[0];
+
+    return `
+      ${heading('Проверка навыка', 'Сравните ответы в двух частях этой попытки.')}
+      <section class="panel assessment-card assessment-results" aria-labelledby="assessment-results-title">
+        <h2 id="assessment-results-title">Итоги проверки</h2>
+        <div class="assessment-score-row">
+          <div class="assessment-score">
+            <span>До разбора</span>
+            <strong>${escapeHtml(beforeScore)} из ${escapeHtml(topics.length)}</strong>
+            ${meter(beforeScore, topics.length, 'Верные ответы до разбора')}
+          </div>
+          <div class="assessment-score">
+            <span>После разбора</span>
+            <strong>${escapeHtml(afterScore)} из ${escapeHtml(topics.length)}</strong>
+            ${meter(afterScore, topics.length, 'Верные ответы после разбора')}
+          </div>
+          <div class="assessment-score">
+            <span>Разница</span>
+            <strong>${escapeHtml(changeLabel)}</strong>
+            <small>${escapeHtml(status)}</small>
+          </div>
+        </div>
+        <h3>Ответы по темам</h3>
+        <ul class="assessment-topic-list">
+          ${comparisons.map(topic => `
+            <li class="assessment-topic">
+              <strong>${escapeHtml(topic.title)}</strong>
+              <span class="status ${topic.before ? 'clear' : 'caution'}">До разбора · ${topic.before ? 'верно' : 'ошибка'}</span>
+              <span class="status ${topic.after ? 'clear' : 'caution'}">После разбора · ${topic.after ? 'верно' : 'ошибка'}</span>
+            </li>`).join('')}
+        </ul>
+        <p>${missed ? 'Закрепите правило по теме, где был неверный ответ.' : 'Все ответы верны. Попробуйте другие ситуации в тренажёре.'}</p>
+        <div class="assessment-actions">
+          <a class="button primary" href="#learn/${escapeHtml(recommended.id)}">${escapeHtml(recommended.title)} ${icon('arrow', 16)}</a>
+          <button class="button secondary" type="button" data-action="assessment-start">Пройти заново</button>
+        </div>
+      </section>`;
+  }
+
+  function render(session, helpers) {
+    switch (session?.phase) {
+      case 'before':
+      case 'after': {
+        const index = session[session.phase]?.length;
+        if (rounds[session.phase][index]) return renderQuestion(session.phase, index, helpers);
+        break;
+      }
+      case 'review':
+        return renderReview(helpers);
+      case 'result':
+        if (Array.isArray(session.before) && Array.isArray(session.after)) return renderResults(session, helpers);
+        break;
+    }
+    return renderIntro(helpers);
+  }
+
+  window.SafeClickAssessment = { render, start, answer, advance };
+})();
+
+(function () {
+  'use strict';
+
+  const { analyze, examples } = window.SverkaScan;
+  const courses = window.SverkaExercises;
+  const scenarios = window.SverkaScenarios;
+  const messages = window.SafeClickMessage;
+  const assessment = window.SafeClickAssessment;
+  const main = document.querySelector('#content');
+  const dialog = document.querySelector('#dialog');
+  const toast = document.querySelector('#toast');
+  const appName = 'SafeClick';
+  const storageKey = 'sverka-prototype-v1';
+  const state = loadState();
+  const ui = {
+    scan: '', message: '', messageResult: null, browser: scenarios[0].address,
+    scenario: scenarios[0], filter: 'all', visit: null, lesson: null,
+  };
+
+  const icons = {
+    brand: '<path d="M5 4.5 7.6 19l3.7-4.6 5.6-1.4Z" fill="currentColor" stroke="none"/><path d="m15.5 5.4 1.6-1.6m1.1 5.5 2.5-.2m-7 9.1 1.8 1.8 4.3-4.6"/>',
+    scan: '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M3 12h18"/>',
+    learn: '<path d="M12 6.5C10 4.5 6.5 4 3 5v13c3.5-1 7-.5 9 1.5 2-2 5.5-2.5 9-1.5V5c-3.5-1-7-.5-9 1.5v13"/><path d="M6.5 9.5c1-.15 2 .05 2.75.45m5.5 0c.75-.4 1.75-.6 2.75-.45"/>',
+    history: '<path d="M3 11a9 9 0 1 1 2.25 7M3 5v6h6m3-4v5l3 2"/>',
+    chart: '<path d="M4 4v15a1 1 0 0 0 1 1h15M9 16v-4m5 4V8m5 8V5"/>',
+    puzzle: '<path d="M4 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/>',
+    user: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20v-1.2a4.2 4.2 0 0 1 4.2-4.2h4.6a4.2 4.2 0 0 1 4.2 4.2V20"/>',
+    link: '<path d="m10 14 4-4M8.7 16.3l-1 1a3.55 3.55 0 0 1-5-5l3.8-3.8a3.55 3.55 0 0 1 5 0m3.8-.8 1-1a3.55 3.55 0 0 1 5 5l-3.8 3.8a3.55 3.55 0 0 1-5 0"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    key: '<circle cx="8" cy="10" r="4"/><path d="m11 12 7 7 2-2m-5-1 2-2"/>',
+    lock: '<rect x="5.5" y="10" width="13" height="10" rx="2"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3m-3.5 4v2"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.75" ry="8.5"/><path d="M3.5 12h17"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/>',
+    chevron: '<path d="m9.5 6 6 6-6 6"/>',
+    back: '<path d="m10 6-6 6 6 6m-6-6h15"/>',
+    arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+    check: '<path d="m5 12 4 4 10-10"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/>',
+    alert: '<path d="m10.5 4.8-7.4 13A1.6 1.6 0 0 0 4.5 20h15a1.6 1.6 0 0 0 1.4-2.2l-7.4-13a1.7 1.7 0 0 0-3 0zM12 9v4m0 3.5h.01"/>',
+    shield: '<path d="M12 3 4.8 6v5.2c0 4.6 2.8 7.9 7.2 9.8 4.4-1.9 7.2-5.2 7.2-9.8V6L12 3z"/><path d="m8.8 12 2.1 2.1 4.3-4.4"/>',
+    stop: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  };
+
+  const pages = {
+    message: 'Анализ', scan: 'Анализ', learn: 'Тренажёр', assessment: 'Проверка навыка',
+    history: 'История', progress: 'Прогресс', extension: 'Демо расширения',
+  };
+
+  const levels = {
+    danger: { label: 'Высокий риск', heading: 'Высокий риск фишинга', icon: 'alert',
+      guidance: 'Не переходите по ссылке из сообщения. Откройте нужный сервис через приложение или знакомую закладку.' },
+    caution: { label: 'Требует внимания', heading: 'Адрес требует внимания', icon: 'info',
+      guidance: 'Уточните, куда ведёт ссылка, у отправителя через знакомый канал связи.' },
+    clear: { label: 'Без явных признаков', heading: 'Явных признаков не найдено', icon: 'check',
+      guidance: 'Перед вводом данных сверяйте домен с официальным адресом сервиса.' },
+  };
+
+  const sources = { demo: 'Пример', manual: 'Ручная проверка', browser: 'Демо расширения', message: 'Из сообщения' };
+  const decisions = {
+    blocked: 'Переход заблокирован', cancelled: 'Переход отменён',
+    allowed: 'Открыта учебная страница', clear: 'Проверка завершена',
+  };
+  const scenarioIcons = { delivery: 'mail', chat: 'mail', campus: 'learn' };
+
+  function icon(name, size = 20) {
+    return '<svg class="icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>';
+  }
+
+  function escapeHtml(value) {
+    const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value ?? '').replace(/[&<>"']/g, character => escapes[character]);
+  }
+
+  function loadState() {
+    const initial = { reports: [], answers: {}, name: '', assessment: null };
+    try {
+      return { ...initial, ...JSON.parse(localStorage.getItem(storageKey) || '{}') };
+    } catch {
+      return initial;
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }
+
+  function reportRecords() {
+    const samples = examples.map((example, index) => ({
+      ...analyze(example.address), id: 'sample-' + index, source: 'demo', inspectedAt: null,
+    }));
+    return [...state.reports, ...samples];
+  }
+
+  function addReport(result, source, context = {}) {
+    const record = {
+      ...result, ...context, source, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      inspectedAt: new Date().toISOString(),
+    };
+    state.reports.unshift(record);
+    state.reports = state.reports.slice(0, 100);
+    saveState();
+    return record;
+  }
+
+  function status(level) {
+    return '<span class="status ' + level + '">' + icon(levels[level].icon, 14) + escapeHtml(levels[level].label) + '</span>';
+  }
+
+  function dateLabel(record) {
+    return record.inspectedAt
+      ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(record.inspectedAt))
+      : 'Учебный пример';
+  }
+
+  function trainingStats(course) {
+    const answers = state.answers[course.id] || [];
+    const checked = answers.filter(answer => typeof answer === 'boolean');
+    return { answered: checked.length, correct: checked.filter(Boolean).length, total: course.questions.length };
+  }
+
+  function learningSummary() {
+    const progress = courses.map(course => ({ ...course, ...trainingStats(course) }));
+    return {
+      progress,
+      completed: progress.filter(topic => topic.answered === topic.total).length,
+      answered: progress.reduce((total, topic) => total + topic.answered, 0),
+      correct: progress.reduce((total, topic) => total + topic.correct, 0),
+      total: progress.reduce((total, topic) => total + topic.total, 0),
+    };
+  }
+
+  function suggestedCourse() {
+    const { progress } = learningSummary();
+    return progress.find(topic => topic.correct < topic.answered)
+      || progress.find(topic => topic.answered < topic.total);
+  }
+
+  function meter(value, max, label) {
+    return '<progress class="meter" max="' + max + '" value="' + value + '" aria-label="' + escapeHtml(label) + '"></progress>';
+  }
+
+  function heading(title, description) {
+    return '<div class="page-heading"><h1>' + title + '</h1><p>' + description + '</p></div>';
+  }
+
+  function examplesHtml(action) {
+    return '<div class="examples"><span>Учебные примеры</span>' + examples.map((example, index) =>
+      '<button class="example-button" type="button" data-action="' + action + '" data-id="' + index + '">' +
+      '<i class="signal-dot ' + example.level + '" aria-hidden="true"></i>' + escapeHtml(example.label) + '</button>'
+    ).join('') + '</div>';
+  }
+
+  function reportTable(records) {
+    if (!records.length) {
+      return '<div class="empty-state">' + icon('search', 24) + '<strong>Проверок в этой категории пока нет</strong><p>Выберите другой результат или проверьте новую ссылку.</p></div>';
+    }
+
+    const rows = records.map(record => {
+      const source = record.decision === 'blocked' || record.decision === 'cancelled'
+        ? decisions[record.decision] : sources[record.source];
+      return '<tr data-report="' + record.id + '"><td><a class="record-link" href="#report/' + record.id + '"><span class="record-icon">' +
+        icon('globe', 17) + '</span><span><strong>' + escapeHtml(record.host) + '</strong><small>' +
+        escapeHtml(dateLabel(record)) + '</small></span></a></td>' +
+        '<td>' + status(record.level) + '</td><td class="source-column">' + escapeHtml(source) + '</td>' +
+        '<td class="record-chevron" aria-hidden="true">' + icon('chevron', 16) + '</td></tr>';
+    }).join('');
+
+    return '<div class="table-scroll"><table class="report-table"><thead><tr><th scope="col">Адрес</th>' +
+      '<th scope="col">Результат</th><th class="source-column" scope="col">Источник</th><th aria-label="Подробности"></th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function analysisTabs(selected) {
+    return `<nav class="analysis-tabs" aria-label="Что проверить">
+      <a href="#message" ${selected === 'message' ? 'aria-current="page"' : ''}>${icon('mail', 17)} Сообщение</a>
+      <a href="#scan" ${selected === 'scan' ? 'aria-current="page"' : ''}>${icon('link', 17)} Ссылка</a>
+    </nav>`;
+  }
+
+  function assessmentLink() {
+    if (state.assessment?.phase === 'result') return 'Посмотреть результат';
+    if (state.assessment) return 'Продолжить проверку';
+    return 'Начать проверку навыка';
+  }
+
+  function renderMessage() {
+    return `
+      ${heading('Проверка сообщений', 'Вставьте текст письма, СМС или сообщения из чата. SafeClick выделит подозрительные фразы, проверит ссылки и подскажет, как поступить.')}
+      ${analysisTabs('message')}
+      <div class="message-workspace">
+        <section class="panel message-composer" aria-label="Ввод сообщения">
+          <form id="message-form" novalidate>
+            <label class="field-label" for="message-input">Текст сообщения</label>
+            <textarea id="message-input" name="message" rows="6" maxlength="12000" autocomplete="off" spellcheck="false" placeholder="Вставьте сюда сообщение вместе со ссылками" aria-describedby="message-note message-error">${escapeHtml(ui.message)}</textarea>
+            <p id="message-error" class="field-error" role="alert" hidden></p>
+            <div class="message-actions">
+              <button class="button primary" type="submit">${icon('scan', 18)} Разобрать сообщение</button>
+              <button class="button secondary" type="button" data-action="message-example">Вставить учебный пример</button>
+            </div>
+          </form>
+          <p id="message-note" class="message-note">${icon('lock', 16)} <span>Текст обрабатывается локально. В историю попадают только адреса найденных сайтов и результаты их проверки.</span></p>
+        </section>
+        <aside class="panel skill-entry">
+          <div class="skill-figure specimen" role="img" aria-label="Фрагмент задания. В сообщении из учебной группы выделен адрес lecture-files.example.">
+            <div class="specimen-paper" aria-hidden="true">
+              <span class="specimen-from">Учебная группа</span>
+              <b>Архив лекций</b>
+              <span class="specimen-url">lecture-files.example</span>
+            </div>
+            <i class="specimen-pointer" aria-hidden="true"></i>
+          </div>
+          <h2>Проверка навыка</h2>
+          <p>Ответьте на вопросы до и после разбора правил. SafeClick покажет, как изменился результат.</p>
+          <a class="text-link" href="#assessment">${assessmentLink()} ${icon('chevron', 15)}</a>
+        </aside>
+      </div>
+      <div id="message-results">${renderMessageResult()}</div>
+      <section class="message-reports" ${ui.messageResult ? 'hidden' : ''} aria-labelledby="sample-title">
+        <div class="section-heading">
+          <h2 id="sample-title">Примеры отчётов</h2>
+          <a class="text-link" href="#history">Вся история ${icon('arrow', 15)}</a>
+        </div>
+        <div class="panel report-table-panel">${reportTable(reportRecords().filter(record => record.source === 'demo'))}</div>
+      </section>`;
+  }
+
+  function renderMessageResult() {
+    const result = ui.messageResult;
+    if (!result) return '';
+
+    const { level, signals, records, topic, guidance } = result;
+    const titles = {
+      danger: 'В сообщении есть признаки фишинга',
+      caution: 'Сообщение требует внимания',
+      clear: 'Явных признаков не найдено',
+    };
+    const evidence = signals.map(signal => `<li class="message-signal">
+      <strong>${escapeHtml(signal.title)}</strong>
+      ${signal.excerpt ? '<blockquote>' + escapeHtml(signal.excerpt) + '</blockquote>' : ''}
+      <p>${escapeHtml(signal.detail)}</p>
+    </li>`).join('');
+    const course = courses.find(item => item.id === topic);
+
+    return `<section class="message-result" aria-labelledby="message-verdict">
+      <div class="message-verdict ${level}">
+        <span class="verdict-icon">${icon(levels[level].icon, 24)}</span>
+        <div><h2 id="message-verdict" tabindex="-1">${titles[level]}</h2><p>${escapeHtml(guidance)}</p></div>
+      </div>
+      <div class="message-result-grid">
+        <section aria-labelledby="message-signals-title">
+          <div class="section-heading"><h2 id="message-signals-title">Что в тексте</h2></div>
+          ${evidence ? '<ul class="panel message-signal-list">' + evidence + '</ul>'
+            : '<p class="panel message-empty">В тексте явных признаков не найдено.</p>'}
+        </section>
+        <section aria-labelledby="message-links-title">
+          <div class="section-heading"><h2 id="message-links-title">Ссылки в сообщении</h2></div>
+          ${records.length ? '<div class="panel message-link-results">' + reportTable(records) + '</div>'
+            : '<p class="panel message-empty">Ссылок в тексте нет.</p>'}
+          ${records.length === 6 ? '<p class="footnote">Одна проверка охватывает до шести ссылок.</p>' : ''}
+        </section>
+      </div>
+      <div class="panel practice-next">
+        <span class="course-icon">${icon(course.icon, 21)}</span>
+        <div><h3>Потренируйтесь на похожем случае</h3><p>${escapeHtml(course.title)}</p></div>
+        <a class="button secondary" href="#learn/${course.id}">Разобрать в тренажёре ${icon('chevron', 15)}</a>
+      </div>
+    </section>`;
+  }
+
+  function renderScan() {
+    const { completed } = learningSummary();
+    return `
+      <section class="hero">
+        ${heading('Проверка ссылок', 'Вставьте адрес из письма, чата или браузера, чтобы увидеть признаки фишинга.')}
+        <div class="domain-figure" role="img" aria-label="В адресе https://example.org/account выделен домен example.org">
+          <div class="domain-line" aria-hidden="true">
+            <span class="domain-prefix">https://</span><strong>example.org</strong><span class="domain-path">/account</span>
+            <small class="domain-caption">Домен</small>
+          </div>
+        </div>
+      </section>
+      ${analysisTabs('scan')}
+      <section class="panel scanner" aria-label="Ручная проверка ссылки">
+        <form id="scan-form" novalidate>
+          <label class="field-label" for="scan-input">Адрес сайта</label>
+          <div class="scan-controls">
+            <div class="input-wrap">${icon('link')}<input id="scan-input" name="address" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://example.org" value="${escapeHtml(ui.scan)}" aria-describedby="scan-error scan-note"></div>
+            <button class="button primary" type="submit">${icon('scan', 17)}Проверить</button>
+          </div>
+          <p class="field-error" id="scan-error" role="alert" hidden></p>
+        </form>
+        ${examplesHtml('scan-example')}
+        <div class="scanner-note">
+          <span id="scan-note">${icon('lock', 16)} Проверка проходит локально, без открытия сайта</span>
+          <a class="text-link" href="#extension">Попробовать сценарий с сообщением ${icon('chevron', 15)}</a>
+        </div>
+      </section>
+      <div class="overview">
+        <section aria-labelledby="recent-title">
+          <div class="section-heading">
+            <h2 id="recent-title">Последние проверки</h2>
+            <a class="text-link" href="#history">Вся история ${icon('chevron', 15)}</a>
+          </div>
+          <div class="panel report-table-panel">${reportTable(reportRecords().slice(0, 3))}</div>
+        </section>
+        <section class="overview-learning" aria-labelledby="learning-title">
+          <div class="section-heading"><h2 id="learning-title">Тренажёр</h2></div>
+          <div class="panel learning-card">
+            <span class="learning-icon">${icon('learn', 22)}</span>
+            <h3>Проверьте себя</h3>
+            <p>Короткие задания про ссылки, письма и одноразовые коды.</p>
+            <div class="learning-progress"><span>Пройдено тем</span><strong>${completed} из ${courses.length}</strong></div>
+            ${meter(completed, courses.length, 'Пройдено тем')}
+            <a class="text-link" href="#learn">Открыть тренажёр ${icon('chevron', 15)}</a>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function renderHistory() {
+    const options = [
+      ['all', 'Все проверки'], ['danger', 'Высокий риск'], ['caution', 'Требует внимания'], ['blocked', 'Заблокированные'],
+    ];
+    const records = reportRecords().filter(record =>
+      ui.filter === 'all' || record.level === ui.filter || (ui.filter === 'blocked' && record.decision === 'blocked')
+    );
+    return heading('История проверок', 'Откройте запись, чтобы посмотреть результат и разобрать признаки риска.') +
+      '<div class="history-filters" role="group" aria-label="Фильтр истории">' +
+      options.map(([id, label]) => '<button class="filter-button" type="button" data-action="filter" data-id="' +
+        id + '" aria-pressed="' + (id === ui.filter) + '">' + label + '</button>').join('') +
+      '</div><section class="panel report-table-panel" aria-label="Записи проверок">' + reportTable(records) + '</section>';
+  }
+
+  function renderReport(record) {
+    const level = levels[record.level];
+    const flagged = record.findings.filter(finding => finding.flagged).length;
+    const course = courses.find(topic => topic.id === record.training);
+    const scenario = scenarios.find(item => item.id === record.scenarioId);
+    const back = {
+      browser: ['extension', 'К демо расширения'], message: ['message', 'К проверке сообщения'],
+    }[record.source] || ['scan', 'Новая проверка'];
+    const findings = record.findings.map(finding => `
+      <li class="finding ${finding.flagged ? 'flagged' : ''}">
+        <span class="finding-icon">${icon(finding.flagged ? 'alert' : 'check', 17)}</span>
+        <div><strong>${escapeHtml(finding.title)}</strong><p>${escapeHtml(finding.detail)}</p></div>
+        <span class="finding-mark">${finding.flagged ? 'Есть сигнал' : 'Сигнала нет'}</span>
+      </li>`).join('');
+    return `
+      <a class="text-link page-back" href="#${back[0]}">${icon('back', 17)} ${back[1]}</a>
+      <section class="panel report-summary ${record.level}">
+        <div class="report-score"><strong>${flagged}<small>/${record.findings.length}</small></strong><span>сигналов риска</span></div>
+        <div class="report-info">
+          <h1>${level.heading}</h1>
+          <code class="report-address">${escapeHtml(record.address)}</code>
+          <div class="report-meta">${escapeHtml(dateLabel(record))}${record.source === 'browser' || record.source === 'message' ? ' · ' + sources[record.source] : ''}
+          ${record.decision ? ' · ' + escapeHtml(decisions[record.decision]) : ''}
+          ${scenario ? ' · ' + escapeHtml(scenario.title) : ''}</div>
+        </div>
+      </section>
+      <div class="report-guidance ${record.level}">
+        ${icon(level.icon)}<p>${level.guidance}</p>
+        <a class="text-link report-action" href="#learn/${course.id}">Разобрать в тренажёре ${icon('chevron', 15)}</a>
+      </div>
+      <div class="section-heading report-section-heading"><h2>Что проверили</h2><span class="muted">Локальный анализ адреса</span></div>
+      <section aria-label="Признаки фишинга"><ul class="panel finding-list">${findings}</ul></section>
+      <p class="footnote">${icon('info', 17)} Оценка основана на структуре адреса. Содержимое и репутация сайта здесь не проверяются.</p>`;
+  }
+
+  function renderCourses() {
+    return heading('Тренажёр', 'Решайте короткие задачи и разбирайте признаки фишинга на знакомых ситуациях.') +
+      `<section class="panel practice-next course-assessment">
+        <span class="course-icon">${icon('chart', 22)}</span>
+        <div><h2>Проверка навыка</h2><p>Сравните свои решения до и после разбора правил.</p></div>
+        <a class="button secondary" href="#assessment">${assessmentLink()} ${icon('chevron', 15)}</a>
+      </section>` +
+      '<div class="course-list">' + courses.map(course => {
+        const { answered, total } = trainingStats(course);
+        const action = answered === total ? 'Повторить' : answered ? 'Продолжить' : 'Начать';
+        return `<article class="panel course-row">
+          <span class="course-icon">${icon(course.icon, 22)}</span>
+          <div class="course-copy"><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description)}</p></div>
+          <div class="course-meta">${answered} из ${total} готово</div>
+          <a class="button secondary" href="#learn/${course.id}">${action} ${icon('chevron', 15)}</a>
+        </article>`;
+      }).join('') + '</div>';
+  }
+
+  function renderLesson(course) {
+    if (ui.lesson?.course !== course.id) {
+      const answers = state.answers[course.id] || [];
+      const resume = course.questions.findIndex((_, index) => typeof answers[index] !== 'boolean');
+      ui.lesson = { course: course.id, index: Math.max(0, resume), selected: null, checked: false, complete: false };
+    }
+    const lesson = ui.lesson;
+    if (lesson.complete) {
+      const { correct, total } = trainingStats(course);
+      return `<section class="panel lesson-complete">
+        <span class="course-icon">${icon('check', 24)}</span>
+        <h1>Тема пройдена</h1>
+        <p>${escapeHtml(course.title)} · Верных ответов ${correct} из ${total}</p>
+        <div class="lesson-actions"><a class="button secondary" href="#learn">К списку тем</a><a class="button primary" href="#progress">Посмотреть прогресс</a></div>
+      </section>`;
+    }
+
+    const question = course.questions[lesson.index];
+    const correct = lesson.selected === question.correct;
+    const feedback = lesson.checked ? `<div class="feedback ${correct ? 'correct' : 'incorrect'}" tabindex="-1">
+      <strong>${icon(correct ? 'check' : 'info', 18)}${correct ? 'Верно' : 'Разберём ответ'}</strong>
+      <p>${escapeHtml(question.explanation)}</p>
+    </div>` : '';
+
+    return `
+      <div class="lesson-top">
+        <a class="text-link" href="#learn">${icon('back', 17)} Все темы</a>
+        <span class="lesson-counter">Задание ${lesson.index + 1} из ${course.questions.length}</span>
+      </div>
+      ${heading(escapeHtml(course.title), 'Изучите ситуацию и выберите действие.')}
+      ${meter(lesson.index + Number(lesson.checked), course.questions.length, 'Прогресс в теме')}
+      <div class="lesson-grid">
+        <article class="panel fixture">
+          <div class="fixture-bar">${icon(course.icon, 17)} ${escapeHtml(question.kind)} <span>Учебная ситуация</span></div>
+          <div class="fixture-body">
+            <div class="fixture-sender">${escapeHtml(question.sender)}</div>
+            <h2>${escapeHtml(question.subject)}</h2><p>${escapeHtml(question.message)}</p>
+            ${question.address ? '<code class="fixture-address">' + escapeHtml(question.address) + '</code>' : ''}
+          </div>
+        </article>
+        <section class="panel answer-panel" aria-labelledby="lesson-question">
+          <h2 id="lesson-question">${escapeHtml(question.prompt)}</h2>
+          <form id="lesson-form">
+            <fieldset aria-labelledby="lesson-question" ${lesson.checked ? 'disabled' : ''}>
+              ${question.options.map((option, index) => `<label class="answer-option"><input type="radio" name="answer" value="${index}" ${lesson.selected === index ? 'checked' : ''}><span>${escapeHtml(option)}</span></label>`).join('')}
+            </fieldset>
+            ${feedback}
+            <div class="lesson-actions">${lesson.checked
+              ? '<button class="button primary" type="button" data-action="next-question">' + (lesson.index + 1 === course.questions.length ? 'Завершить тему' : 'Следующее задание') + '</button>'
+              : '<button class="button primary" type="submit" disabled>Проверить ответ</button>'}</div>
+          </form>
+        </section>
+      </div>`;
+  }
+
+  function renderProgress() {
+    const summary = learningSummary();
+    const recommended = suggestedCourse();
+    const accuracy = summary.answered ? Math.round(summary.correct / summary.answered * 100) + '%' : '—';
+    const topicRows = summary.progress.map(topic => `
+      <div class="topic-progress">
+        <div><strong>${escapeHtml(topic.title)}</strong><span>${topic.correct} из ${topic.answered} верно</span></div>
+        ${meter(topic.answered, topic.total, 'Выполнено заданий · ' + topic.title)}
+        <small>${topic.answered} из ${topic.total} выполнено</small>
+      </div>`).join('');
+    const recommendation = recommended
+      ? `<h2>${escapeHtml(recommended.title)}</h2><p>${escapeHtml(recommended.recommendation)}</p>
+         <a class="button secondary" href="#learn/${recommended.id}">${recommended.answered === recommended.total ? 'Повторить тему' : 'Перейти к теме'} ${icon('chevron', 15)}</a>`
+      : '<h2>Все темы освоены</h2><p>Вы ответили верно на все задания. Их можно повторить в любое время.</p><a class="button secondary" href="#learn">Открыть тренажёр</a>';
+
+    return heading('Прогресс обучения', 'Здесь видны выполненные задания, точность ответов и следующая тема для практики.') + `
+      <div class="progress-cards">
+        <div class="panel progress-stat"><span>Пройдено тем</span><strong>${summary.completed} <small>из ${courses.length}</small></strong></div>
+        <div class="panel progress-stat"><span>Выполнено заданий</span><strong>${summary.answered} <small>из ${summary.total}</small></strong></div>
+        <div class="panel progress-stat"><span>Точность ответов</span><strong>${accuracy}</strong></div>
+      </div>
+      <div class="progress-grid">
+        <section><div class="section-heading"><h2>По темам</h2></div><div class="panel progress-topics">${topicRows}</div></section>
+        <section><div class="section-heading"><h2>Рекомендация</h2></div><div class="panel recommendation">
+          <span class="course-icon">${icon(recommended?.icon || 'shield', 22)}</span>${recommendation}
+        </div></section>
+      </div>`;
+  }
+
+  function renderScenarioMessage(scenario) {
+    return `<article class="scenario-message" aria-labelledby="message-subject">
+      <div class="stage-kicker">
+        <span class="stage-icon">${icon(scenarioIcons[scenario.id], 20)}</span>
+        <div><strong>${escapeHtml(scenario.kind)}</strong><small>Учебное сообщение</small></div>
+      </div>
+      <div class="scenario-message-text">
+        <div class="fixture-sender">${escapeHtml(scenario.sender)}</div>
+        <h2 id="message-subject" tabindex="-1">${escapeHtml(scenario.subject)}</h2>
+        <p>${escapeHtml(scenario.message)}</p>
+      </div>
+      <div class="message-actions">
+        <button class="button secondary" type="button" data-action="open-message-link">${escapeHtml(scenario.action)} ${icon('arrow', 16)}</button>
+      </div>
+      <details class="scenario-link">
+        <summary>Посмотреть адрес ссылки</summary><code>${escapeHtml(scenario.address)}</code>
+      </details>
+    </article>`;
+  }
+
+  function renderVisit() {
+    const record = ui.visit;
+    if (!record || record.decision === 'cancelled') return renderScenarioMessage(ui.scenario);
+
+    const level = levels[record.level];
+    const reportLink = `<a class="button secondary" href="#report/${record.id}">Посмотреть отчёт</a>`;
+    const backButton = '<button class="button secondary" type="button" data-action="reset-scenario">К сообщению</button>';
+    const destination = scenarios.find(item => item.id === record.scenarioId);
+    let tone = record.level;
+    let symbol = level.icon;
+    let title = level.heading;
+    let description = 'Переход приостановлен. В адресе есть признаки риска.';
+    let details = '';
+    let visitActions = '';
+
+    if (record.decision === 'blocked') {
+      tone = 'blocked';
+      symbol = 'shield';
+      title = decisions.blocked;
+      description = 'Запись сохранена в истории. Разберите признаки этой ссылки в тренажёре.';
+      visitActions = `<a class="button primary" href="#learn/${record.training}">Разобрать в тренажёре ${icon('arrow', 16)}</a>${reportLink}${backButton}`;
+    } else if (record.level === 'clear') {
+      description = 'Проверка структуры адреса завершена.';
+      if (record.decision === 'allowed') {
+        details = `<div class="destination-preview">
+          <strong>${escapeHtml(destination.destinationTitle)}</strong><p>${escapeHtml(destination.destinationText)}</p>
+        </div>`;
+      }
+      visitActions = reportLink + backButton;
+    } else {
+      details = '<ul class="visit-findings">' + record.findings.filter(finding => finding.flagged).map(finding => `
+        <li><strong>${escapeHtml(finding.title)}</strong><span>${escapeHtml(finding.detail)}</span></li>`
+      ).join('') + '</ul>';
+      visitActions = `<button class="button primary" type="button" data-action="block-transition">${icon('stop', 17)} Заблокировать переход</button>
+        ${reportLink}<button class="button secondary" type="button" data-action="cancel-transition">Вернуться к сообщению</button>`;
+    }
+
+    return `<section class="visit-screen ${tone}" tabindex="-1" aria-labelledby="visit-title">
+      <div class="stage-kicker">
+        <span class="stage-icon">${icon(symbol, 20)}</span>
+        <div><strong>Расширение ${appName}</strong><small>${escapeHtml(record.host)}</small></div>
+      </div>
+      <h2 id="visit-title">${title}</h2><p>${description}</p>
+      ${details}
+      <div class="visit-actions">${visitActions}</div>
+    </section>`;
+  }
+
+  function renderTimeline() {
+    const record = ui.visit;
+    const manualEntry = record && record.scenarioId !== ui.scenario.id;
+    const steps = manualEntry
+      ? [['link', 'Адрес введён вручную', record.host]]
+      : [['mail', 'Сообщение получено', ui.scenario.title]];
+    if (record) {
+      const flagged = record.findings.filter(finding => finding.flagged).length;
+      steps.push(['scan', 'Адрес проверен', `Сигналы риска: ${flagged} из ${record.findings.length}`]);
+      if (!record.decision) {
+        steps.push(['alert', 'Переход приостановлен', 'Ожидает вашего решения']);
+      } else {
+        steps.push(['check', decisions[record.decision], 'Запись в истории обновлена']);
+      }
+    }
+    return steps.map(([symbol, title, detail], index) => `
+      <li class="timeline-step${index === steps.length - 1 ? ' current' : ''}">
+        <span class="timeline-marker">${icon(symbol, 15)}</span>
+        <div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(detail)}</small></div>
+      </li>`).join('');
+  }
+
+  function browserTabLabel() {
+    if (!ui.visit || ui.visit.decision === 'cancelled') return 'Входящее сообщение';
+    return ui.visit.decision ? decisions[ui.visit.decision] : 'Предупреждение';
+  }
+
+  function renderExtension() {
+    return heading('Демо расширения', 'Откройте ссылку из сообщения и посмотрите, как меняется сценарий после проверки.') + `
+      <div class="integration-grid">
+        <section class="panel browser-demo" aria-label="Учебный браузер">
+          <form id="browser-form" novalidate>
+            <div class="browser-chrome">
+              <div class="browser-tab">${icon('globe', 15)} <span id="browser-tab-label">${browserTabLabel()}</span></div>
+              <div class="browser-controls">
+                <label class="input-wrap browser-address">${icon('globe', 17)}
+                  <input name="address" id="browser-input" aria-label="Адрес для имитации перехода" aria-describedby="browser-error" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="${escapeHtml(ui.browser)}">
+                </label>
+                <button class="button primary" type="submit">${icon('arrow', 18)} Сымитировать переход</button>
+              </div>
+              <p class="field-error" id="browser-error" role="alert" hidden></p>
+            </div>
+          </form>
+          <div class="browser-stage" id="browser-stage">${renderVisit()}</div>
+        </section>
+        <aside class="lab-sidebar">
+          <section class="panel lab-panel" aria-labelledby="scenario-list-title">
+            <h2 id="scenario-list-title">Сценарии</h2>
+            <div class="lab-scenarios">
+              ${scenarios.map(scenario => `<button type="button" class="scenario-choice" data-action="select-scenario" data-id="${scenario.id}" aria-pressed="${ui.scenario === scenario}">
+                <span class="scenario-choice-icon">${icon(scenarioIcons[scenario.id], 17)}</span>
+                <span class="scenario-choice-text"><strong>${escapeHtml(scenario.title)}</strong><small>${escapeHtml(scenario.kind)}</small></span>
+                ${icon('chevron', 15)}
+              </button>`).join('')}
+            </div>
+          </section>
+          <section class="panel lab-panel" aria-labelledby="scenario-log-title">
+            <h2 id="scenario-log-title">Ход сценария</h2>
+            <ol class="lab-timeline" id="lab-timeline" aria-live="polite">${renderTimeline()}</ol>
+          </section>
+        </aside>
+      </div>
+      <p class="footnote">${icon('info', 17)} Демо проверяет только адрес. Учебные страницы открываются внутри прототипа.</p>`;
+  }
+
+  function routeParts() {
+    const [page, id] = location.hash.slice(1).split('/');
+    return [Object.prototype.hasOwnProperty.call(pages, page) || page === 'report' ? page : 'message', id];
+  }
+
+  function render() {
+    const [page, id] = routeParts();
+    const course = page === 'learn' && courses.find(topic => topic.id === id);
+    const record = page === 'report' && reportRecords().find(item => item.id === id);
+    const reportPage = { browser: 'extension', message: 'message' }[record?.source] || 'scan';
+    const activePage = page === 'report' ? reportPage : page === 'assessment' ? 'learn' : page;
+    const navPage = activePage === 'message' ? 'scan' : activePage;
+
+    if (!course) ui.lesson = null;
+    for (const item of document.querySelectorAll('[data-nav]')) {
+      if (item.dataset.nav === navPage) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+    const crumb = record ? 'Отчёт' : course ? course.title : page === 'assessment' ? pages.assessment : '';
+    document.querySelector('#breadcrumb').innerHTML = crumb
+      ? '<a href="#' + activePage + '">' + pages[activePage] + '</a>' + icon('chevron', 14) + '<span>' + escapeHtml(crumb) + '</span>'
+      : '<span>' + pages[activePage] + '</span>';
+    document.title = (crumb || pages[activePage]) + ' — ' + appName;
+    updateProfile();
+
+    if (record) main.innerHTML = renderReport(record);
+    else if (course) main.innerHTML = renderLesson(course);
+    else if (page === 'assessment') main.innerHTML = assessment.render(state.assessment, { icon, escapeHtml, heading, meter });
+    else if (page === 'learn') main.innerHTML = renderCourses();
+    else if (page === 'history') main.innerHTML = renderHistory();
+    else if (page === 'progress') main.innerHTML = renderProgress();
+    else if (page === 'extension') main.innerHTML = renderExtension();
+    else if (page === 'scan') main.innerHTML = renderScan();
+    else main.innerHTML = renderMessage();
+  }
+
+  function updateProfile() {
+    document.querySelector('#profile-label').textContent = state.name || 'Локальный профиль';
+    const avatar = document.querySelector('#avatar');
+    avatar.innerHTML = state.name ? escapeHtml(Array.from(state.name)[0].toLocaleUpperCase('ru-RU')) : icon('user', 17);
+  }
+
+  function go(route) {
+    if (location.hash === '#' + route) {
+      render();
+      return;
+    }
+    location.hash = route;
+  }
+
+  function setFieldError(input, errorElement, message = '') {
+    errorElement.textContent = message;
+    errorElement.hidden = !message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function updateBrowserStage() {
+    document.querySelector('#browser-stage').innerHTML = renderVisit();
+    document.querySelector('#lab-timeline').innerHTML = renderTimeline();
+    document.querySelector('#browser-tab-label').textContent = browserTabLabel();
+  }
+
+  function useScanExample(index) {
+    const input = document.querySelector('#scan-input');
+    ui.scan = examples[index].address;
+    input.value = ui.scan;
+    setFieldError(input, document.querySelector('#scan-error'));
+    input.focus();
+  }
+
+  function selectScenario(scenario) {
+    ui.scenario = scenario;
+    ui.visit = null;
+    ui.browser = scenario.address;
+    const input = document.querySelector('#browser-input');
+    input.value = ui.browser;
+    setFieldError(input, document.querySelector('#browser-error'));
+    for (const button of document.querySelectorAll('[data-action="select-scenario"]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.id === scenario.id));
+    }
+    updateBrowserStage();
+    document.querySelector('#message-subject').focus();
+  }
+
+  function startBrowserVisit(address) {
+    const input = document.querySelector('#browser-input');
+    const error = document.querySelector('#browser-error');
+    const result = analyze(address);
+    if (result.error) {
+      setFieldError(input, error, result.error);
+      return;
+    }
+    const fixture = scenarios.find(scenario => scenario.address === address.trim());
+    const decision = result.level === 'clear' ? (fixture?.destinationTitle ? 'allowed' : 'clear') : null;
+    ui.visit = addReport(result, 'browser', { decision, scenarioId: fixture?.id });
+    ui.browser = address;
+    input.value = address;
+    setFieldError(input, error);
+    updateBrowserStage();
+    document.querySelector('.visit-screen').focus();
+  }
+
+  function finishBrowserVisit(decision) {
+    if (!ui.visit || ui.visit.decision) return;
+    ui.visit.decision = decision;
+    saveState();
+    updateBrowserStage();
+    document.querySelector(decision === 'blocked' ? '.visit-screen' : '#message-subject').focus();
+  }
+
+  let toastTimer;
+  function showToast(message) {
+    toast.innerHTML = icon('check', 17) + '<span>' + escapeHtml(message) + '</span>';
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2700);
+  }
+
+  function openDialog(html) {
+    dialog.innerHTML = '<button class="icon-button dialog-close" type="button" data-action="close-dialog" aria-label="Закрыть">' + icon('close', 19) + '</button>' + html;
+    dialog.showModal();
+  }
+
+  function showProfile() {
+    openDialog(`
+      <span class="course-icon">${icon('user', 24)}</span>
+      <h2 id="dialog-title">Локальный профиль</h2>
+      <p>Имя, история и прогресс сохраняются в этом браузере. Можно заниматься без аккаунта.</p>
+      <form id="profile-form">
+        <label class="field-label" for="profile-name">Как к вам обращаться</label>
+        <div class="input-wrap"><input name="name" id="profile-name" value="${escapeHtml(state.name)}" maxlength="30" autocomplete="off" placeholder="Ваше имя" autofocus></div>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-action="close-dialog">Отмена</button>
+          <button class="button primary" type="submit">Сохранить</button>
+        </div>
+      </form>`);
+  }
+
+  function submitScan(form) {
+    const input = form.elements.address;
+    const result = analyze(input.value);
+    if (result.error) {
+      setFieldError(input, document.querySelector('#scan-error'), result.error);
+      return;
+    }
+    go('report/' + addReport(result, 'manual').id);
+  }
+
+  function changeMessage(text) {
+    ui.message = text;
+    ui.messageResult = null;
+    document.querySelector('#message-results').textContent = '';
+    document.querySelector('.message-reports').hidden = false;
+  }
+
+  function submitMessage(form) {
+    const input = form.elements.message;
+    const error = document.querySelector('#message-error');
+    const result = messages.analyze(input.value);
+    if (result.error) {
+      setFieldError(input, error, result.error);
+      return;
+    }
+    ui.message = input.value;
+    const records = result.links.map(({ address, host, level, findings, training }) =>
+      addReport({ address, host, level, findings, training }, 'message')
+    );
+    ui.messageResult = { ...result, records };
+    setFieldError(input, error);
+    document.querySelector('#message-results').innerHTML = renderMessageResult();
+    document.querySelector('.message-reports').hidden = true;
+    document.querySelector('#message-verdict').focus({ preventScroll: true });
+    document.querySelector('.message-result').scrollIntoView({ block: 'start' });
+  }
+
+  function updateAssessment(session) {
+    if (session === state.assessment) return;
+    state.assessment = session;
+    saveState();
+    render();
+    main.focus();
+  }
+
+  function submitAnswer(form) {
+    const answer = form.querySelector('input:checked');
+    const lesson = ui.lesson;
+    if (!answer || lesson.checked) return;
+    const course = courses.find(topic => topic.id === lesson.course);
+    lesson.selected = Number(answer.value);
+    lesson.checked = true;
+    const answers = state.answers[course.id] ??= [];
+    answers[lesson.index] = lesson.selected === course.questions[lesson.index].correct;
+    saveState();
+    render();
+    document.querySelector('.feedback').focus();
+  }
+
+  const actions = {
+    'scan-example': (id) => useScanExample(Number(id)),
+    'message-example': () => {
+      const input = document.querySelector('#message-input');
+      input.value = messages.example;
+      changeMessage(input.value);
+      setFieldError(input, document.querySelector('#message-error'));
+      input.focus();
+    },
+    'assessment-start': () => updateAssessment(assessment.start()),
+    'assessment-advance': () => updateAssessment(assessment.advance(state.assessment)),
+    'select-scenario': (id) => selectScenario(scenarios.find(scenario => scenario.id === id)),
+    'open-message-link': () => startBrowserVisit(ui.scenario.address),
+    'reset-scenario': () => selectScenario(ui.scenario),
+    'block-transition': () => finishBrowserVisit('blocked'),
+    'cancel-transition': () => finishBrowserVisit('cancelled'),
+    'filter': (id) => {
+      ui.filter = id;
+      render();
+      document.querySelector('[data-action="filter"][aria-pressed="true"]').focus();
+    },
+    'next-question': () => {
+      const lesson = ui.lesson;
+      const course = courses.find(topic => topic.id === lesson.course);
+      if (lesson.index + 1 === course.questions.length) lesson.complete = true;
+      else lesson.index++;
+      lesson.checked = false;
+      lesson.selected = null;
+      render();
+      main.focus();
+    },
+    'profile': showProfile,
+    'close-dialog': () => dialog.close(),
+  };
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (button) {
+      const { action, id } = button.dataset;
+      actions[action]?.(id);
+    }
+    const row = event.target.closest('[data-report]');
+    if (row && !event.target.closest('a') && window.getSelection().isCollapsed) {
+      go('report/' + row.dataset.report);
+    }
+  });
+
+  document.querySelector('.skip-link').addEventListener('click', (event) => {
+    event.preventDefault();
+    main.focus();
+  });
+
+  document.addEventListener('input', (event) => {
+    if (event.target.id === 'message-input') {
+      changeMessage(event.target.value);
+      setFieldError(event.target, document.querySelector('#message-error'));
+    }
+    if (event.target.id === 'scan-input') {
+      ui.scan = event.target.value;
+      setFieldError(event.target, document.querySelector('#scan-error'));
+    }
+    if (event.target.id === 'browser-input') {
+      ui.browser = event.target.value;
+      if (ui.visit) {
+        ui.visit = null;
+        updateBrowserStage();
+      }
+      setFieldError(event.target, document.querySelector('#browser-error'));
+    }
+    if (event.target.name === 'answer') {
+      const submit = document.querySelector('#lesson-form button[type="submit"]');
+      if (submit) submit.disabled = false;
+    }
+  });
+
+  document.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.target;
+    if (form.id === 'message-form') submitMessage(form);
+    if (form.id === 'scan-form') submitScan(form);
+    if (form.id === 'browser-form') startBrowserVisit(form.elements.address.value);
+    if (form.id === 'lesson-form') submitAnswer(form);
+    if (form.id === 'assessment-form') {
+      updateAssessment(assessment.answer(state.assessment, form.elements.response.value));
+    }
+    if (form.id === 'profile-form') {
+      state.name = form.elements.name.value.trim();
+      saveState();
+      updateProfile();
+      dialog.close();
+      showToast('Профиль сохранён');
+    }
+  });
+
+  for (const node of document.querySelectorAll('[data-icon]')) {
+    node.innerHTML = icon(node.dataset.icon, node.dataset.icon === 'brand' ? 27 : 19);
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (dialog.open) dialog.close();
+    render();
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  });
+
+  render();
+}());
+
+</script>
+</body>
+</html>
